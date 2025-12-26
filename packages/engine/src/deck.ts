@@ -9,9 +9,6 @@ import {
   RANK_ORDER_TRUMP,
 } from './types';
 
-/**
- * Determines if a card is trump based on game mode
- */
 export const isTrumpCard = (card: Card, gameMode: GameMode | null): boolean => {
   if (gameMode === null) return false;
 import { randomInt } from 'crypto';
@@ -23,9 +20,6 @@ import { randomInt } from 'crypto';
   return trumpSuit !== null && card.suit === trumpSuit;
 };
 
-/**
- * Converts a game mode to a suit (for suit-based modes)
- */
 export const gameModeToSuit = (gameMode: GameMode): Suit | null => {
   switch (gameMode) {
     case GameMode.CLUBS:
@@ -41,9 +35,6 @@ export const gameModeToSuit = (gameMode: GameMode): Suit | null => {
   }
 };
 
-/**
- * Creates a standard 32-card Belote deck
- */
 export const createDeck = (): Card[] => {
   const deck: Card[] = [];
   const suits = Object.values(Suit);
@@ -58,9 +49,6 @@ export const createDeck = (): Card[] => {
   return deck;
 };
 
-/**
- * Shuffles a deck using Fisher-Yates algorithm
- */
 export const shuffleDeck = (deck: Card[]): Card[] => {
   const shuffled = [...deck];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -70,9 +58,6 @@ export const shuffleDeck = (deck: Card[]): Card[] => {
   return shuffled;
 };
 
-/**
- * Gets the point value of a card based on game mode
- */
 export const getCardValue = (card: Card, gameMode: GameMode | null): number => {
   if (gameMode === null || gameMode === GameMode.NO_TRUMPS) {
     // No Trumps uses non-trump values (A=11, 10=10, K=4, Q=3, J=2)
@@ -92,10 +77,6 @@ export const getCardValue = (card: Card, gameMode: GameMode | null): number => {
   return CARD_VALUES_NON_TRUMP[card.rank];
 };
 
-/**
- * Compares two cards to determine which is stronger
- * Returns positive if card1 is stronger, negative if card2 is stronger, 0 if equal
- */
 export const compareCards = (
   card1: Card,
   card2: Card,
@@ -154,23 +135,14 @@ export const getTrickWinner = (
   return winningPlay.player;
 };
 
-/**
- * Calculates the total points in a trick
- */
 export const getTrickPoints = (
   trick: Array<{ player: number; card: Card }>,
   gameMode: GameMode | null
 ): number => trick.reduce((sum, play) => sum + getCardValue(play.card, gameMode), 0);
 
-/**
- * Checks if two cards are equal
- */
 export const cardsEqual = (card1: Card, card2: Card): boolean =>
   card1.suit === card2.suit && card1.rank === card2.rank;
 
-/**
- * Formats a card as a string (e.g., "A♠", "K♥")
- */
 export const formatCard = (card: Card): string => {
   const suitSymbols: Record<Suit, string> = {
     [Suit.HEARTS]: '♥',
@@ -181,9 +153,6 @@ export const formatCard = (card: Card): string => {
   return `${card.rank}${suitSymbols[card.suit]}`;
 };
 
-/**
- * Sorts cards in a hand by suit and rank
- */
 export const sortHand = (hand: Card[], gameMode: GameMode | null): Card[] =>
   [...hand].sort((a, b) => {
     // Trump cards first
