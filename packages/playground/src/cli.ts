@@ -159,7 +159,7 @@ async function promptCardPlay(
   currentTrick: Array<{ player: Player; card: Card }>,
   gameMode: GameMode | null
 ): Promise<Card> {
-  const validPlays = getValidPlays(hand, currentTrick, gameMode);
+  const validPlays = getValidPlays(hand, currentTrick, gameMode, player);
   const sortedHand = sortHand(hand, gameMode);
 
   const choices = sortedHand.map((card, idx) => {

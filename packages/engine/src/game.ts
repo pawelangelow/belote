@@ -153,7 +153,7 @@ export function playCard(
   }
 
   const hand = state.hands[player];
-  const validation = isValidPlay(card, hand, state.currentTrick, state.gameMode);
+  const validation = isValidPlay(card, hand, state.currentTrick, state.gameMode, player);
 
   if (!validation.valid) {
     throw new Error(`Invalid play: ${validation.reason}`);

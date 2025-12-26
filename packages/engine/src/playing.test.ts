@@ -1,4 +1,4 @@
-import { validateBeloteAnnouncement, canAnnounceBelote } from './playing';
+import { validateBeloteAnnouncement, canAnnounceBelote, isValidPlay } from './playing';
 import { canMakeDeclarations, validateDeclarationCards } from './declarations';
 import { Card, Suit, Rank, GameMode, Player, DeclarationType, Declaration } from './types';
 
@@ -278,6 +278,110 @@ describe('playing', () => {
       const hand: Card[] = [{ suit: Suit.HEARTS, rank: Rank.SEVEN }];
 
       const result = validateDeclarationCards([], hand);
+
+      expect(result.valid).toBe(true);
+    });
+  });
+
+  describe('isValidPlay - partner winning trump requirement', () => {
+    it('should allow discarding when partner is winning (no trump required)', () => {
+      // Scenario: Hearts is trump
+      // Player 0 (SOUTH) leads K♦ (currently winning)
+      // Player 1 (WEST) plays J♠ (can't follow suit, discards)
+      // Now it's Player 2 (NORTH - partner of SOUTH)'s turn
+      // Player 2 can't follow suit, has trump, but partner (SOUTH) is winning
+      // Should be allowed to discard instead of playing trump
+
+      const currentTrick: Array<{ player: Player; card: Card }> = [
+        { player: Player.SOUTH, card: { suit: Suit.DIAMONDS, rank: Rank.KING } },
+        { player: Player.WEST, card: { suit: Suit.SPADES, rank: Rank.JACK } },
+      ];
+
+      const hand: Card[] = [
+        { suit: Suit.HEARTS, rank: Rank.EIGHT }, // trump
+        { suit: Suit.SPADES, rank: Rank.KING },
+        { suit: Suit.SPADES, rank: Rank.QUEEN },
+        { suit: Suit.SPADES, rank: Rank.NINE },
+        { suit: Suit.SPADES, rank: Rank.SEVEN },
+      ];
+
+      const cardToPlay: Card = { suit: Suit.SPADES, rank: Rank.KING }; // discarding (not trump)
+
+      // Player 2 (NORTH) is playing, partner (SOUTH) is currently winning
+      const result = isValidPlay(
+        cardToPlay,
+        hand,
+        currentTrick,
+        GameMode.HEARTS,
+        Player.NORTH // Current player is NORTH
+      );
+
+      expect(result.valid).toBe(true);
+    });
+
+    it('should require trump when partner is NOT winning', () => {
+      // Scenario: Hearts is trump
+      // Player 0 (SOUTH) leads K♦
+      // Player 1 (WEST) plays A♦ (following suit, now winning)
+      // Player 2 (NORTH) can't follow suit, has trump
+      // Should be required to play trump (partner is not winning)
+
+      const currentTrick: Array<{ player: Player; card: Card }> = [
+        { player: Player.SOUTH, card: { suit: Suit.DIAMONDS, rank: Rank.KING } },
+        { player: Player.WEST, card: { suit: Suit.DIAMONDS, rank: Rank.ACE } },
+      ];
+
+      const hand: Card[] = [
+        { suit: Suit.HEARTS, rank: Rank.EIGHT }, // trump
+        { suit: Suit.SPADES, rank: Rank.KING },
+        { suit: Suit.SPADES, rank: Rank.QUEEN },
+      ];
+
+      const cardToPlay: Card = { suit: Suit.SPADES, rank: Rank.KING }; // trying to discard
+
+      // Player 2 (NORTH) - partner (SOUTH) is NOT winning (WEST has higher card)
+      const result = isValidPlay(
+        cardToPlay,
+        hand,
+        currentTrick,
+        GameMode.HEARTS,
+        Player.NORTH
+      );
+
+      expect(result.valid).toBe(false);
+      expect(result.reason).toContain('Must play trump');
+    });
+
+    it('should allow discarding when partner is winning with trump', () => {
+      // Scenario: Hearts is trump
+      // Player 0 (SOUTH) leads K♦
+      // Player 1 (WEST) plays 7♦ (following suit)
+      // Player 2 (NORTH) plays J♥ (trump, now winning)
+      // Player 3 (EAST - partner of WEST) can't follow suit, has trump
+      // Should be allowed to discard (partner WEST is not winning, but we're testing EAST)
+      // Actually, let's test: SOUTH leads, WEST plays trump and wins, NORTH (partner of SOUTH) can discard
+
+      const currentTrick: Array<{ player: Player; card: Card }> = [
+        { player: Player.SOUTH, card: { suit: Suit.DIAMONDS, rank: Rank.KING } },
+        { player: Player.WEST, card: { suit: Suit.DIAMONDS, rank: Rank.SEVEN } }, // following suit, not winning
+      ];
+
+      const hand: Card[] = [
+        { suit: Suit.HEARTS, rank: Rank.EIGHT }, // trump
+        { suit: Suit.SPADES, rank: Rank.KING },
+        { suit: Suit.SPADES, rank: Rank.QUEEN },
+      ];
+
+      const cardToPlay: Card = { suit: Suit.SPADES, rank: Rank.KING }; // discarding
+
+      // Player 2 (NORTH) is partner of Player 0 (SOUTH) who is currently winning
+      const result = isValidPlay(
+        cardToPlay,
+        hand,
+        currentTrick,
+        GameMode.HEARTS,
+        Player.NORTH
+      );
 
       expect(result.valid).toBe(true);
     });

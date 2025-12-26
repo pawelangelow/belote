@@ -1,5 +1,6 @@
 import { Card, Suit, Player, Rank, GameMode } from './types';
-import { cardsEqual, compareCards, isTrumpCard, gameModeToSuit } from './deck';
+import { cardsEqual, compareCards, isTrumpCard, gameModeToSuit, getTrickWinner } from './deck';
+import { areTeammates } from './player-utils';
 
 /**
  * Validates if a card can be legally played
@@ -8,7 +9,8 @@ export function isValidPlay(
   card: Card,
   hand: Card[],
   currentTrick: Array<{ player: Player; card: Card }>,
-  gameMode: GameMode | null
+  gameMode: GameMode | null,
+  currentPlayer?: Player
 ): { valid: boolean; reason?: string } {
   // Check if player has the card
   if (!hand.some((c) => cardsEqual(c, card))) {
@@ -72,10 +74,18 @@ export function isValidPlay(
 
   // In suit-based modes (CLUBS, DIAMONDS, HEARTS, SPADES):
   // If can't follow suit, must play trump if you have it
+  // UNLESS your partner is currently winning the trick
   const hasTrump = hand.some((c) => isTrumpCard(c, gameMode));
   const cardIsTrump = isTrumpCard(card, gameMode);
 
-  if (hasTrump && !cardIsTrump) {
+  // Check if partner is currently winning the trick
+  let partnerIsWinning = false;
+  if (currentPlayer !== undefined && currentTrick.length > 0) {
+    const currentWinner = getTrickWinner(currentTrick, gameMode);
+    partnerIsWinning = areTeammates(currentPlayer, currentWinner);
+  }
+
+  if (hasTrump && !cardIsTrump && !partnerIsWinning) {
     return { valid: false, reason: 'Must play trump if you cannot follow suit' };
   }
 
@@ -112,9 +122,10 @@ export function isValidPlay(
 export function getValidPlays(
   hand: Card[],
   currentTrick: Array<{ player: Player; card: Card }>,
-  gameMode: GameMode | null
+  gameMode: GameMode | null,
+  currentPlayer?: Player
 ): Card[] {
-  return hand.filter((card) => isValidPlay(card, hand, currentTrick, gameMode).valid);
+  return hand.filter((card) => isValidPlay(card, hand, currentTrick, gameMode, currentPlayer).valid);
 }
 
 /**
