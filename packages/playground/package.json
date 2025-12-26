@@ -1,0 +1,31 @@
+{
+  "name": "@belote/playground",
+  "version": "0.1.0",
+  "description": "Interactive playground for testing Belote game engine",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "belote-play": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "dev": "tsc && node dist/cli.js",
+    "lint": "eslint src --ext .ts"
+  },
+  "keywords": [
+    "belote",
+    "playground",
+    "interactive"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@belote/engine": "^0.1.0",
+    "chalk": "^5.6.2",
+    "inquirer": "^12.11.1"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^9.0.9"
+  }
+}
