@@ -152,6 +152,10 @@ export function playCard(
     throw new Error(`Not player ${player}'s turn`);
   }
 
+  if (state.gameMode === null) {
+    throw new Error('Game mode must be set during playing phase');
+  }
+
   const hand = state.hands[player];
   const validation = isValidPlay(card, hand, state.currentTrick, state.gameMode, player);
 

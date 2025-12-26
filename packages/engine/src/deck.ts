@@ -9,9 +9,9 @@ import {
   RANK_ORDER_TRUMP,
 } from './types';
 
-export const isTrumpCard = (card: Card, gameMode: GameMode | null): boolean => {
-  if (gameMode === null) return false;
 import { randomInt } from 'crypto';
+
+export const isTrumpCard = (card: Card, gameMode: GameMode): boolean => {
   if (gameMode === GameMode.ALL_TRUMPS) return true;
   if (gameMode === GameMode.NO_TRUMPS) return false;
 
@@ -58,10 +58,8 @@ export const shuffleDeck = (deck: Card[]): Card[] => {
   return shuffled;
 };
 
-export const getCardValue = (card: Card, gameMode: GameMode | null): number => {
-  if (gameMode === null || gameMode === GameMode.NO_TRUMPS) {
-    // No Trumps uses non-trump values (A=11, 10=10, K=4, Q=3, J=2)
-    // Doubling happens at the round score level, not per card
+export const getCardValue = (card: Card, gameMode: GameMode): number => {
+  if (gameMode === GameMode.NO_TRUMPS) {
     return CARD_VALUES_NON_TRUMP[card.rank];
   }
 
@@ -80,7 +78,7 @@ export const getCardValue = (card: Card, gameMode: GameMode | null): number => {
 export const compareCards = (
   card1: Card,
   card2: Card,
-  gameMode: GameMode | null,
+  gameMode: GameMode,
   leadSuit: Suit
 ): number => {
   // In NO_TRUMPS mode, no card is trump
@@ -116,7 +114,7 @@ export const compareCards = (
  */
 export const getTrickWinner = (
   trick: Array<{ player: number; card: Card }>,
-  gameMode: GameMode | null
+  gameMode: GameMode
 ): number => {
   if (trick.length === 0) {
     throw new Error('Cannot determine winner of empty trick');
@@ -137,7 +135,7 @@ export const getTrickWinner = (
 
 export const getTrickPoints = (
   trick: Array<{ player: number; card: Card }>,
-  gameMode: GameMode | null
+  gameMode: GameMode
 ): number => trick.reduce((sum, play) => sum + getCardValue(play.card, gameMode), 0);
 
 export const cardsEqual = (card1: Card, card2: Card): boolean =>
@@ -155,6 +153,14 @@ export const formatCard = (card: Card): string => {
 
 export const sortHand = (hand: Card[], gameMode: GameMode | null): Card[] =>
   [...hand].sort((a, b) => {
+    // If no game mode yet (during bidding), sort by suit and non-trump rank
+    if (gameMode === null) {
+      if (a.suit !== b.suit) {
+        return a.suit.localeCompare(b.suit);
+      }
+      return RANK_ORDER_NON_TRUMP.indexOf(b.rank) - RANK_ORDER_NON_TRUMP.indexOf(a.rank);
+    }
+
     // Trump cards first
     const aIsTrump = isTrumpCard(a, gameMode);
     const bIsTrump = isTrumpCard(b, gameMode);

@@ -9,7 +9,7 @@ export function isValidPlay(
   card: Card,
   hand: Card[],
   currentTrick: Array<{ player: Player; card: Card }>,
-  gameMode: GameMode | null,
+  gameMode: GameMode,
   currentPlayer?: Player
 ): { valid: boolean; reason?: string } {
   // Check if player has the card
@@ -122,7 +122,7 @@ export function isValidPlay(
 export function getValidPlays(
   hand: Card[],
   currentTrick: Array<{ player: Player; card: Card }>,
-  gameMode: GameMode | null,
+  gameMode: GameMode,
   currentPlayer?: Player
 ): Card[] {
   return hand.filter((card) => isValidPlay(card, hand, currentTrick, gameMode, currentPlayer).valid);

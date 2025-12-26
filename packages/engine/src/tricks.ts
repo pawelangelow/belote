@@ -18,6 +18,10 @@ export function completeTrick(
     return state;
   }
 
+  if (state.gameMode === null) {
+    throw new Error('Game mode must be set when completing tricks');
+  }
+
   const winner = getTrickWinner(newTrick, state.gameMode) as Player;
   const points = getTrickPoints(newTrick, state.gameMode);
 

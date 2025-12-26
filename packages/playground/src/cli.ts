@@ -157,7 +157,7 @@ async function promptCardPlay(
   player: Player,
   hand: Card[],
   currentTrick: Array<{ player: Player; card: Card }>,
-  gameMode: GameMode | null
+  gameMode: GameMode
 ): Promise<Card> {
   const validPlays = getValidPlays(hand, currentTrick, gameMode, player);
   const sortedHand = sortHand(hand, gameMode);
@@ -248,6 +248,11 @@ async function runPlayingPhase(state: GameState): Promise<GameState> {
         }
       }
 
+      // During PLAYING phase, gameMode is always set
+      if (currentState.gameMode === null) {
+        throw new Error('Game mode must be set during playing phase');
+      }
+
       const card = await promptCardPlay(
         player,
         currentState.hands[player],
@@ -257,7 +262,7 @@ async function runPlayingPhase(state: GameState): Promise<GameState> {
 
       // Check if player can announce Belote
       let announceBelote = false;
-      if (currentState.gameMode !== null && currentState.beloteTeam === null) {
+      if (currentState.beloteTeam === null) {
         const canAnnounce = canAnnounceBelote(card, currentState.hands[player], currentState.gameMode, currentState.currentTrick);
 
         if (canAnnounce) {

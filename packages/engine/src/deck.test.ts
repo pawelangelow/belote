@@ -95,11 +95,6 @@ describe('deck', () => {
       const card: Card = { suit: Suit.SPADES, rank: Rank.ACE };
       expect(isTrumpCard(card, GameMode.NO_TRUMPS)).toBe(false);
     });
-
-    it('should return false when gameMode is null', () => {
-      const card: Card = { suit: Suit.SPADES, rank: Rank.ACE };
-      expect(isTrumpCard(card, null)).toBe(false);
-    });
   });
 
   describe('getCardValue', () => {
