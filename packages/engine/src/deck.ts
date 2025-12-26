@@ -14,6 +14,7 @@ import {
  */
 export const isTrumpCard = (card: Card, gameMode: GameMode | null): boolean => {
   if (gameMode === null) return false;
+import { randomInt } from 'crypto';
   if (gameMode === GameMode.ALL_TRUMPS) return true;
   if (gameMode === GameMode.NO_TRUMPS) return false;
 
@@ -63,7 +64,7 @@ export const createDeck = (): Card[] => {
 export const shuffleDeck = (deck: Card[]): Card[] => {
   const shuffled = [...deck];
   for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
