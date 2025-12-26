@@ -75,12 +75,17 @@ export const getCardValue = (card: Card, gameMode: GameMode): number => {
   return CARD_VALUES_NON_TRUMP[card.rank];
 };
 
-export const compareCards = (
-  card1: Card,
-  card2: Card,
-  gameMode: GameMode,
-  leadSuit: Suit
-): number => {
+export const compareCards = ({
+  card1,
+  card2,
+  gameMode,
+  leadSuit,
+}: {
+  card1: Card;
+  card2: Card;
+  gameMode: GameMode;
+  leadSuit: Suit;
+}): number => {
   // In NO_TRUMPS mode, no card is trump
   // In ALL_TRUMPS mode, all cards are trump but must follow suit
   // In suit modes, only that suit is trump
@@ -124,7 +129,12 @@ export const getTrickWinner = (
   let winningPlay = trick[0];
 
   for (let i = 1; i < trick.length; i++) {
-    const comparison = compareCards(trick[i].card, winningPlay.card, gameMode, leadSuit);
+    const comparison = compareCards({
+      card1: trick[i].card,
+      card2: winningPlay.card,
+      gameMode,
+      leadSuit,
+    });
     if (comparison > 0) {
       winningPlay = trick[i];
     }

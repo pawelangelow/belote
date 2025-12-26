@@ -45,7 +45,9 @@ export function isValidPlay(
     const highestTrumpInTrick = currentTrick.reduce(
       (highest, play) => {
         if (!highest) return play.card;
-        return compareCards(play.card, highest, gameMode, leadSuit) > 0 ? play.card : highest;
+        return compareCards({ card1: play.card, card2: highest, gameMode, leadSuit }) > 0
+          ? play.card
+          : highest;
       },
       null as Card | null
     );
@@ -53,10 +55,15 @@ export function isValidPlay(
     if (highestTrumpInTrick) {
       // Check if player has a higher trump of the same suit
       const hasHigherTrump = hand.some(
-        (c) => c.suit === leadSuit && compareCards(c, highestTrumpInTrick, gameMode, leadSuit) > 0
+        (c) =>
+          c.suit === leadSuit &&
+          compareCards({ card1: c, card2: highestTrumpInTrick, gameMode, leadSuit }) > 0
       );
 
-      if (hasHigherTrump && compareCards(card, highestTrumpInTrick, gameMode, leadSuit) <= 0) {
+      if (
+        hasHigherTrump &&
+        compareCards({ card1: card, card2: highestTrumpInTrick, gameMode, leadSuit }) <= 0
+      ) {
         return { valid: false, reason: 'Must play higher trump if possible' };
       }
     }
@@ -99,15 +106,18 @@ export function isValidPlay(
     if (trumpsInTrick.length > 0) {
       // There's already trump in the trick - must play higher if possible
       const highestTrumpInTrick = trumpsInTrick.reduce((highest, c) => {
-        return compareCards(c, highest, gameMode, leadSuit) > 0 ? c : highest;
+        return compareCards({ card1: c, card2: highest, gameMode, leadSuit }) > 0 ? c : highest;
       });
 
       const trumpsInHand = hand.filter((c) => isTrumpCard(c, gameMode));
-      const hasHigherTrump = trumpsInHand.some(
-        (c) => compareCards(c, highestTrumpInTrick, gameMode, leadSuit) > 0
+      const hasHigherTrump = trumpsInHand.some((c) =>
+        compareCards({ card1: c, card2: highestTrumpInTrick, gameMode, leadSuit }) > 0
       );
 
-      if (hasHigherTrump && compareCards(card, highestTrumpInTrick, gameMode, leadSuit) <= 0) {
+      if (
+        hasHigherTrump &&
+        compareCards({ card1: card, card2: highestTrumpInTrick, gameMode, leadSuit }) <= 0
+      ) {
         return { valid: false, reason: 'Must play higher trump if possible' };
       }
     }
