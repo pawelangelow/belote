@@ -163,14 +163,15 @@ export function playCard(
     throw new Error(`Invalid play: ${validation.reason}`);
   }
 
-  // Validate declarations timing and game mode
-  const canDeclare = canMakeDeclarations(state.completedTricks.length, state.gameMode);
-  if (!canDeclare.valid) {
-    throw new Error(canDeclare.reason);
-  }
-
-  // Validate that no card is used in multiple declarations
+  // Validate declarations if player is declaring something
   if (declarations.length > 0) {
+    // Check timing and game mode
+    const canDeclare = canMakeDeclarations(state.completedTricks.length, state.gameMode);
+    if (!canDeclare.valid) {
+      throw new Error(canDeclare.reason);
+    }
+
+    // Validate that no card is used in multiple declarations
     const uniqueValidation = validateDeclarations(declarations);
     if (!uniqueValidation.valid) {
       throw new Error(`Invalid declarations: ${uniqueValidation.reason}`);

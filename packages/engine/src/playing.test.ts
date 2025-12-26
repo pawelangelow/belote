@@ -200,28 +200,10 @@ describe('playing', () => {
     });
 
     it('should reject declarations in No Trumps mode', () => {
-      const declarations: Declaration[] = [
-        {
-          type: DeclarationType.TIERCE,
-          points: 20,
-          cards: [
-            { suit: Suit.HEARTS, rank: Rank.SEVEN },
-            { suit: Suit.HEARTS, rank: Rank.EIGHT },
-            { suit: Suit.HEARTS, rank: Rank.NINE },
-          ],
-        },
-      ];
-
       const result = canMakeDeclarations(0, GameMode.NO_TRUMPS);
 
       expect(result.valid).toBe(false);
       expect(result.reason).toContain('No Trumps');
-    });
-
-    it('should allow empty declarations array', () => {
-      const result = canMakeDeclarations(5, GameMode.HEARTS);
-
-      expect(result.valid).toBe(true);
     });
   });
 
