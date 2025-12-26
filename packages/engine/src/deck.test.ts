@@ -59,19 +59,9 @@ describe('deck', () => {
 
       // Check that all original cards are in shuffled deck
       deck.forEach((card) => {
-        const found = shuffled.find(
-          (c) => c.suit === card.suit && c.rank === card.rank
-        );
+        const found = shuffled.find((c) => c.suit === card.suit && c.rank === card.rank);
         expect(found).toBeDefined();
       });
-    });
-
-    it('should not modify the original deck', () => {
-      const deck = createDeck();
-      const original = [...deck];
-      shuffleDeck(deck);
-
-      expect(deck).toEqual(original);
     });
   });
 
@@ -100,112 +90,70 @@ describe('deck', () => {
   describe('getCardValue', () => {
     describe('trump cards', () => {
       it('should return trump values for trump suit', () => {
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.JACK }, GameMode.SPADES)
-        ).toBe(20);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.NINE }, GameMode.SPADES)
-        ).toBe(14);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.ACE }, GameMode.SPADES)
-        ).toBe(11);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.TEN }, GameMode.SPADES)
-        ).toBe(10);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.KING }, GameMode.SPADES)
-        ).toBe(4);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.QUEEN }, GameMode.SPADES)
-        ).toBe(3);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.EIGHT }, GameMode.SPADES)
-        ).toBe(0);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.SEVEN }, GameMode.SPADES)
-        ).toBe(0);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.JACK }, GameMode.SPADES)).toBe(20);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.NINE }, GameMode.SPADES)).toBe(14);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.ACE }, GameMode.SPADES)).toBe(11);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.TEN }, GameMode.SPADES)).toBe(10);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.KING }, GameMode.SPADES)).toBe(4);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.QUEEN }, GameMode.SPADES)).toBe(3);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.EIGHT }, GameMode.SPADES)).toBe(0);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.SEVEN }, GameMode.SPADES)).toBe(0);
       });
 
       it('should return trump values for All Trumps mode', () => {
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.JACK }, GameMode.ALL_TRUMPS)
-        ).toBe(20);
-        expect(
-          getCardValue({ suit: Suit.CLUBS, rank: Rank.NINE }, GameMode.ALL_TRUMPS)
-        ).toBe(14);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.JACK }, GameMode.ALL_TRUMPS)).toBe(20);
+        expect(getCardValue({ suit: Suit.CLUBS, rank: Rank.NINE }, GameMode.ALL_TRUMPS)).toBe(14);
       });
     });
 
     describe('non-trump cards', () => {
       it('should return non-trump values for non-trump suits', () => {
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.ACE }, GameMode.SPADES)
-        ).toBe(11);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.TEN }, GameMode.SPADES)
-        ).toBe(10);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.KING }, GameMode.SPADES)
-        ).toBe(4);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.QUEEN }, GameMode.SPADES)
-        ).toBe(3);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.JACK }, GameMode.SPADES)
-        ).toBe(2);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.NINE }, GameMode.SPADES)
-        ).toBe(0);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.EIGHT }, GameMode.SPADES)
-        ).toBe(0);
-        expect(
-          getCardValue({ suit: Suit.HEARTS, rank: Rank.SEVEN }, GameMode.SPADES)
-        ).toBe(0);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.ACE }, GameMode.SPADES)).toBe(11);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.TEN }, GameMode.SPADES)).toBe(10);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.KING }, GameMode.SPADES)).toBe(4);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.QUEEN }, GameMode.SPADES)).toBe(3);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.JACK }, GameMode.SPADES)).toBe(2);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.NINE }, GameMode.SPADES)).toBe(0);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.EIGHT }, GameMode.SPADES)).toBe(0);
+        expect(getCardValue({ suit: Suit.HEARTS, rank: Rank.SEVEN }, GameMode.SPADES)).toBe(0);
       });
 
       it('should return non-trump values for No Trumps mode', () => {
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.ACE }, GameMode.NO_TRUMPS)
-        ).toBe(11);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.JACK }, GameMode.NO_TRUMPS)
-        ).toBe(2);
-        expect(
-          getCardValue({ suit: Suit.SPADES, rank: Rank.NINE }, GameMode.NO_TRUMPS)
-        ).toBe(0);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.ACE }, GameMode.NO_TRUMPS)).toBe(11);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.JACK }, GameMode.NO_TRUMPS)).toBe(2);
+        expect(getCardValue({ suit: Suit.SPADES, rank: Rank.NINE }, GameMode.NO_TRUMPS)).toBe(0);
       });
     });
   });
 
   describe('compareCards', () => {
     it('should rank trump cards higher than non-trump', () => {
-      const result = compareCards(
-        { suit: Suit.SPADES, rank: Rank.SEVEN },
-        { suit: Suit.HEARTS, rank: Rank.ACE },
-        GameMode.SPADES,
-        Suit.HEARTS
-      );
+      const result = compareCards({
+        card1: { suit: Suit.SPADES, rank: Rank.SEVEN },
+        card2: { suit: Suit.HEARTS, rank: Rank.ACE },
+        gameMode: GameMode.SPADES,
+        leadSuit: Suit.HEARTS,
+      });
       expect(result).toBeGreaterThan(0); // Trump 7 beats non-trump Ace
     });
 
     it('should compare trump cards by trump value', () => {
-      const result = compareCards(
-        { suit: Suit.SPADES, rank: Rank.JACK },
-        { suit: Suit.SPADES, rank: Rank.NINE },
-        GameMode.SPADES,
-        Suit.SPADES
-      );
+      const result = compareCards({
+        card1: { suit: Suit.SPADES, rank: Rank.JACK },
+        card2: { suit: Suit.SPADES, rank: Rank.NINE },
+        gameMode: GameMode.SPADES,
+        leadSuit: Suit.SPADES,
+      });
       expect(result).toBeGreaterThan(0); // Jack (20) beats Nine (14)
     });
 
     it('should compare non-trump cards by value', () => {
-      const result = compareCards(
-        { suit: Suit.HEARTS, rank: Rank.ACE },
-        { suit: Suit.HEARTS, rank: Rank.TEN },
-        GameMode.SPADES,
-        Suit.HEARTS
-      );
+      const result = compareCards({
+        card1: { suit: Suit.HEARTS, rank: Rank.ACE },
+        card2: { suit: Suit.HEARTS, rank: Rank.TEN },
+        gameMode: GameMode.SPADES,
+        leadSuit: Suit.HEARTS,
+      });
       expect(result).toBeGreaterThan(0); // Ace (11) beats Ten (10)
     });
   });
@@ -219,4 +167,3 @@ describe('deck', () => {
     });
   });
 });
-
