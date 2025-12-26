@@ -34,8 +34,10 @@ If you already know Belote, here are the **specific rules and edge cases** imple
 ### Capot (All 8 Tricks)
 
 - **Capot Bonus**: 25 game points (suit modes) or 35 game points (No Trumps/All Trumps). → [Details](#capot-all-tricks)
-- **With Declarations**: Winner gets capot + their declarations, loser gets only their declarations. → [Details](#capot-all-tricks)
-- **With Multipliers**: COUNTER (×2) or RECONTRE (×4) multiply the total (capot + declarations). → [Details](#capot-all-tricks)
+- **Taker wins CAPOT**: Winner gets capot + their declarations, loser gets their declarations. → [Details](#capot-all-tricks)
+- **Defenders win CAPOT**: Winner gets capot + ALL declarations (both teams), loser gets 0. This is CAPOT + INSIDE. → [Details](#capot-all-tricks)
+- **With Multipliers**: COUNTER (×2) or RECONTRE (×4) multiply the winner's total. → [Details](#capot-all-tricks)
+- **Trick points are ignored** in CAPOT scoring. → [Details](#capot-all-tricks)
 
 ---
 
@@ -412,23 +414,64 @@ When a team wins **all 8 tricks**, they made the other team "capot" and receive 
 
 **Scoring with Capot**:
 
-- **Winning team**: Gets capot bonus + their declaration points (rounded and divided by 10)
-- **Losing team**: Gets only their declaration points (rounded and divided by 10)
-- **Multipliers apply**: COUNTER (×2) and RECONTRE (×4) multiply the total
+CAPOT scoring depends on **who won the CAPOT**:
 
-**Example (Suit mode, NORMAL)**:
+**1. Taker wins CAPOT** (taker got all 8 tricks):
+- **Winning team (taker)**: Gets capot bonus + their declaration points
+- **Losing team (defenders)**: Gets their declaration points
+- **Trick points are ignored** - only capot bonus and declarations count
 
-- Team A wins all 8 tricks
+**2. Defenders win CAPOT** (taker failed + defenders got all 8 tricks):
+- **Winning team (defenders)**: Gets capot bonus + ALL declaration points (both teams)
+- **Losing team (taker)**: Gets 0
+- **This is CAPOT + INSIDE combined** - taker loses everything
+
+**Multipliers apply**: COUNTER (×2) and RECONTRE (×4) multiply the winner's total
+
+**Example 1 - Taker wins CAPOT (Suit mode, NORMAL)**:
+
+- Team A (taker) wins all 8 tricks
 - Team A has 50 declaration points, Team B has 20 declaration points
 - Team A: 25 (capot) + 5 (50→50→5) = **30 game points**
 - Team B: 2 (20→20→2) = **2 game points**
 
-**Example (All Trumps, COUNTER)**:
+**Example 2 - Defenders win CAPOT (All Trumps, COUNTER)**:
 
-- Team A wins all 8 tricks
+- Team A (taker) bids All Trumps but Team B wins all 8 tricks
 - Team A has 100 declaration points, Team B has 0 declaration points
-- Before multiplier: Team A = 35 + 10 = 45, Team B = 0
-- With COUNTER: Team A gets (45 + 0) × 2 = **90 game points**, Team B gets **0**
+- Total declarations: 100 → 100 → 10 game points
+- Before multiplier: Team B = 35 + 10 = 45
+- With COUNTER: Team B gets 45 × 2 = **90 game points**, Team A gets **0**
+
+**⚠️ IMPORTANT: CAPOT Takes Precedence Over INSIDE**
+
+When defenders win all 8 tricks (CAPOT) and the taker failed to make their contract (INSIDE), **CAPOT scoring takes precedence**:
+
+- **This is CAPOT + INSIDE combined**
+- **Defenders get**: CAPOT bonus + ALL declarations (both teams)
+- **Taker gets**: 0 (loses everything, even their declarations)
+- **Trick points are ignored**: Only capot bonus and declarations count
+
+**Example (Defenders win CAPOT + Taker Failed Contract)**:
+
+- Team A (taker) bids ALL_TRUMPS
+- Team B (defenders) wins all 8 tricks (CAPOT)
+- Trick points: Team A: 0, Team B: 258 (ignored in CAPOT)
+- Declarations: Team A: 20, Team B: 0
+- Belote: Team A: 20, Team B: 0
+- **Total declarations**: 40
+
+Without CAPOT (regular INSIDE):
+- Team A failed contract (40 < 149)
+- Team B would get all 298 points → 30 game points
+- Team A would get 0 game points
+
+With CAPOT (actual result - CAPOT + INSIDE):
+- Total declarations: 40 → 40 → 4 game points
+- Team B: 35 (capot) + 4 (all declarations) = **39 game points**
+- Team A: **0 game points**
+
+**Note**: If the taker wins CAPOT, they still get their capot bonus + their declarations, and the defenders keep their declarations (normal CAPOT rules).
 
 ### Hanging (Tie) Games
 

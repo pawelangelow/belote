@@ -37,9 +37,12 @@ export function completeTrick(
   return newState;
 }
 
-function calculateFinalScore(state: GameState): RoundScoreResult {
+function calculateFinalScore(state: GameState, isCapot: boolean): { roundResult: RoundScoreResult; declarationPoints: Record<Team, number> } {
   if (state.taker === null) {
-    return { scores: { 0: 0, 1: 0 }, isHanging: false, hangingPoints: 0 };
+    return {
+      roundResult: { scores: { 0: 0, 1: 0 }, isHanging: false, hangingPoints: 0 },
+      declarationPoints: { 0: 0, 1: 0 }
+    };
   }
 
   let trickPoints = calculateTrickPoints(state.completedTricks);
@@ -52,10 +55,18 @@ function calculateFinalScore(state: GameState): RoundScoreResult {
 
   const declarationPoints = calculateDeclarationPoints(state.declarations);
 
+  // For CAPOT scoring, we need to track declarations + Belote separately
+  const declarationAndBelotePoints = { ...declarationPoints };
+  if (state.beloteTeam !== null) {
+    declarationAndBelotePoints[state.beloteTeam] += 20; // BELOTE_BONUS
+  }
+
   const takerTeam = getPlayerTeam(state.taker);
 
   // Calculate exact round scores (no rounding)
-  return calculateRoundScore(trickPoints, declarationPoints, state.beloteTeam, takerTeam, state.gameMode, state.bidMultiplier);
+  const roundResult = calculateRoundScore(trickPoints, declarationPoints, state.beloteTeam, takerTeam, state.gameMode, state.bidMultiplier, isCapot);
+
+  return { roundResult, declarationPoints: declarationAndBelotePoints };
 }
 
 export function completeRound(state: GameState): GameState {
@@ -64,14 +75,18 @@ export function completeRound(state: GameState): GameState {
     phase: GamePhase.FINISHED,
   };
 
-  // Calculate exact round scores (no rounding)
-  const roundResult = calculateFinalScore(newState);
-  newState.roundScores = roundResult.scores;
-
   // Check for capot (one team won all 8 tricks)
+  // Must check this BEFORE calculating scores, as CAPOT takes precedence over INSIDE
   const team0Tricks = state.completedTricks.filter(t => getPlayerTeam(t.winner) === 0).length;
   const team1Tricks = state.completedTricks.filter(t => getPlayerTeam(t.winner) === 1).length;
   const isCapot = team0Tricks === 8 || team1Tricks === 8;
+
+  // Calculate exact round scores (no rounding)
+  const { roundResult, declarationPoints } = calculateFinalScore(newState, isCapot);
+  newState.roundScores = roundResult.scores;
+
+  // Determine taker team for CAPOT scoring
+  const takerTeam = state.taker !== null ? getPlayerTeam(state.taker) : null;
 
   // Calculate rounded scores to add to game total
   const gameScoreAddition = calculateGameScoreAddition(
@@ -79,7 +94,9 @@ export function completeRound(state: GameState): GameState {
     state.gameMode,
     state.bidMultiplier,
     roundResult.isHanging,
-    isCapot
+    isCapot,
+    declarationPoints,
+    takerTeam
   );
 
   // Add hanging points from previous games to the winner

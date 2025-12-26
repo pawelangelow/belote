@@ -286,10 +286,11 @@ function calculateRoundBreakdown(state: GameState): RoundBreakdown {
   const contractThreshold = Math.floor(totalRoundPoints / 2) + 1;
   const takerMadeContract = takerTeam !== null && totalBeforeInside[takerTeam] >= contractThreshold;
 
-  // Check for capot
+  // Check for capot (one team won all 8 tricks AND other team has 0 total points)
   const team0Tricks = state.completedTricks.filter(t => getPlayerTeam(t.winner) === Team.NORTH_SOUTH).length;
   const team1Tricks = state.completedTricks.filter(t => getPlayerTeam(t.winner) === Team.EAST_WEST).length;
-  const isCapot = team0Tricks === 8 || team1Tricks === 8;
+  const isCapot = (team0Tricks === 8 && totalBeforeInside[Team.EAST_WEST] === 0) ||
+                  (team1Tricks === 8 && totalBeforeInside[Team.NORTH_SOUTH] === 0);
 
   // Determine if "inside" happened
   const isInside = !isHanging && takerTeam !== null && !takerMadeContract;
@@ -346,11 +347,11 @@ function displayPointsBreakdown(breakdown: RoundBreakdown): void {
 
   // Show special conditions
   if (breakdown.isCapot) {
-    const capotTeam = breakdown.finalRoundPoints[Team.NORTH_SOUTH] > breakdown.finalRoundPoints[Team.EAST_WEST] ? Team.NORTH_SOUTH : Team.EAST_WEST;
+    const capotTeam = breakdown.trickPoints[Team.NORTH_SOUTH] > breakdown.trickPoints[Team.EAST_WEST] ? Team.NORTH_SOUTH : Team.EAST_WEST;
     console.log(chalk.bold.green(`\n🎯 CAPOT! Team ${TEAM_NAMES[capotTeam]} won all 8 tricks!`));
-  }
-
-  if (breakdown.isInside && breakdown.insideTeam !== null) {
+    console.log(chalk.green(`  Special CAPOT scoring applies (not regular INSIDE rules)`));
+  } else if (breakdown.isInside && breakdown.insideTeam !== null) {
+    // Only show INSIDE if not CAPOT (CAPOT takes precedence)
     const defenderTeam = breakdown.insideTeam;
     const takerTeamName = breakdown.takerTeam !== null ? TEAM_NAMES[breakdown.takerTeam] : 'Unknown';
     console.log(chalk.bold.red(`\n📍 INSIDE! Team ${takerTeamName} failed to make contract!`));

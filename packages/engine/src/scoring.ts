@@ -70,10 +70,16 @@ function determineSequenceWinner(
   team1Declarations: Declaration[]
 ): Team | null {
   const team0Sequences = team0Declarations.filter(
-    (d) => d.type === DeclarationType.TIERCE || d.type === DeclarationType.QUARTE || d.type === DeclarationType.QUINTE
+    (d) =>
+      d.type === DeclarationType.TIERCE ||
+      d.type === DeclarationType.QUARTE ||
+      d.type === DeclarationType.QUINTE
   );
   const team1Sequences = team1Declarations.filter(
-    (d) => d.type === DeclarationType.TIERCE || d.type === DeclarationType.QUARTE || d.type === DeclarationType.QUINTE
+    (d) =>
+      d.type === DeclarationType.TIERCE ||
+      d.type === DeclarationType.QUARTE ||
+      d.type === DeclarationType.QUINTE
   );
 
   if (team0Sequences.length === 0 && team1Sequences.length === 0) {
@@ -181,7 +187,8 @@ export function calculateDeclarationPoints(
   const sequenceWinner = determineSequenceWinner(team0Declarations, team1Declarations);
   if (sequenceWinner !== null) {
     // Winner gets all their sequence points
-    const winningDeclarations = sequenceWinner === Team.NORTH_SOUTH ? team0Declarations : team1Declarations;
+    const winningDeclarations =
+      sequenceWinner === Team.NORTH_SOUTH ? team0Declarations : team1Declarations;
     for (const decl of winningDeclarations) {
       if (
         decl.type === DeclarationType.TIERCE ||
@@ -198,7 +205,8 @@ export function calculateDeclarationPoints(
   const carreWinner = determineCarreWinner(team0Declarations, team1Declarations);
   if (carreWinner !== null) {
     // Winner gets all their Carré points
-    const winningDeclarations = carreWinner === Team.NORTH_SOUTH ? team0Declarations : team1Declarations;
+    const winningDeclarations =
+      carreWinner === Team.NORTH_SOUTH ? team0Declarations : team1Declarations;
     for (const decl of winningDeclarations) {
       if (decl.type === DeclarationType.CARRE) {
         points[carreWinner] += decl.points;
@@ -213,11 +221,7 @@ export function calculateDeclarationPoints(
 /**
  * Rounds a score according to Belote rules based on game mode
  */
-function roundScore(
-  score: number,
-  isLowerScore: boolean,
-  gameMode: GameMode | null
-): number {
+function roundScore(score: number, isLowerScore: boolean, gameMode: GameMode | null): number {
   const lastDigit = score % 10;
   const base = Math.floor(score / 10) * 10;
 
@@ -264,6 +268,10 @@ export interface RoundScoreResult {
  * Tie game rules:
  * - NORMAL: Points are split (half to defender immediately, half to hanging pool)
  * - COUNTER/RECONTRE: Defenders win (get all points, no hanging)
+ *
+ * CAPOT takes precedence over INSIDE:
+ * - If CAPOT (one team won all 8 tricks), special CAPOT scoring applies
+ * - INSIDE logic is skipped when isCapot is true
  */
 export function calculateRoundScore(
   trickPoints: Record<Team, number>,
@@ -271,7 +279,8 @@ export function calculateRoundScore(
   beloteTeam: Team | null,
   takerTeam: Team,
   gameMode: GameMode | null = null,
-  bidMultiplier: BidMultiplier = BidMultiplier.NORMAL
+  bidMultiplier: BidMultiplier = BidMultiplier.NORMAL,
+  isCapot: boolean = false
 ): RoundScoreResult {
   let totalPoints: Record<Team, number> = {
     [Team.NORTH_SOUTH]: trickPoints[0] + declarationPoints[0],
@@ -298,7 +307,8 @@ export function calculateRoundScore(
     const totalRoundPoints = totalPoints[Team.NORTH_SOUTH] + totalPoints[Team.EAST_WEST];
 
     // For No Trumps, double the total
-    const finalTotalPoints = gameMode === GameMode.NO_TRUMPS ? totalRoundPoints * 2 : totalRoundPoints;
+    const finalTotalPoints =
+      gameMode === GameMode.NO_TRUMPS ? totalRoundPoints * 2 : totalRoundPoints;
 
     // COUNTER/RECONTRE: Defenders win (contract failed), get all points
     if (bidMultiplier === BidMultiplier.COUNTER || bidMultiplier === BidMultiplier.RECONTRE) {
@@ -324,8 +334,9 @@ export function calculateRoundScore(
     };
   }
 
-  if (!takerMadeContract) {
-    // Taker team failed - defenders get all points
+  if (!takerMadeContract && !isCapot) {
+    // Taker team failed - defenders get all points (INSIDE)
+    // BUT: Skip this if CAPOT - CAPOT scoring takes precedence
     const defenderTeam = (1 - takerTeam) as Team;
     const allPoints = totalPoints[Team.NORTH_SOUTH] + totalPoints[Team.EAST_WEST];
 
@@ -369,13 +380,18 @@ export function calculateRoundScore(
  * For NORMAL: Both teams get their points (no multiplier)
  * For HANGING games: Multiplier does NOT apply (hanging rules take precedence)
  * For CAPOT (all 8 tricks): Special bonus points apply
+ *   - If TAKER wins CAPOT: Winner gets CAPOT bonus + their declarations, loser gets their declarations
+ *   - If DEFENDERS win CAPOT: Winner gets CAPOT bonus + ALL declarations, loser gets 0 (CAPOT + INSIDE)
+ *   - Trick points are ignored in CAPOT scoring
  */
 export function calculateGameScoreAddition(
   roundPoints: Record<Team, number>,
   gameMode: GameMode | null,
   bidMultiplier: BidMultiplier = BidMultiplier.NORMAL,
   isHanging: boolean = false,
-  isCapot: boolean = false
+  isCapot: boolean = false,
+  declarationPoints: Record<Team, number> = { 0: 0, 1: 0 },
+  takerTeam: Team | null = null
 ): Record<Team, number> {
   // For HANGING games: return points as-is (no multiplier, no capot)
   if (isHanging) {
@@ -393,6 +409,7 @@ export function calculateGameScoreAddition(
 
   // For CAPOT: Special bonus points
   if (isCapot) {
+    // Determine winner by trick count (who won all 8 tricks)
     const winningTeam: Team = roundPoints[Team.NORTH_SOUTH] > roundPoints[Team.EAST_WEST] ? 0 : 1;
 
     // Base capot points (without declarations)
@@ -401,18 +418,38 @@ export function calculateGameScoreAddition(
       capotPoints = 35;
     }
 
-    // Add declaration points (rounded and divided by 10)
-    const team0IsLower = roundPoints[Team.NORTH_SOUTH] < roundPoints[Team.EAST_WEST];
-    const declarationGamePoints = {
-      [Team.NORTH_SOUTH]: roundScore(roundPoints[Team.NORTH_SOUTH], team0IsLower, gameMode) / 10,
-      [Team.EAST_WEST]: roundScore(roundPoints[Team.EAST_WEST], !team0IsLower, gameMode) / 10,
-    };
+    // Calculate declaration game points
+    const team0IsLower = declarationPoints[Team.NORTH_SOUTH] < declarationPoints[Team.EAST_WEST];
+    const roundedTeam0 = roundScore(declarationPoints[Team.NORTH_SOUTH], team0IsLower, gameMode);
+    const roundedTeam1 = roundScore(declarationPoints[Team.EAST_WEST], !team0IsLower, gameMode);
+    const team0DeclGamePoints = roundedTeam0 / 10;
+    const team1DeclGamePoints = roundedTeam1 / 10;
+    const totalDeclarationGamePoints = team0DeclGamePoints + team1DeclGamePoints;
 
-    // Winner gets capot points + their declarations, loser gets only their declarations
-    const totalPoints = {
-      [Team.NORTH_SOUTH]: winningTeam === Team.NORTH_SOUTH ? capotPoints + declarationGamePoints[Team.NORTH_SOUTH] : declarationGamePoints[Team.NORTH_SOUTH],
-      [Team.EAST_WEST]: winningTeam === Team.EAST_WEST ? capotPoints + declarationGamePoints[Team.EAST_WEST] : declarationGamePoints[Team.EAST_WEST],
-    };
+    // Check if taker won or defenders won
+    const takerWonCapot = takerTeam !== null && winningTeam === takerTeam;
+
+    let totalPoints: Record<Team, number>;
+
+    if (takerWonCapot) {
+      // Taker wins CAPOT: Winner gets capot + their declarations, loser gets their declarations
+      totalPoints = {
+        [Team.NORTH_SOUTH]:
+          winningTeam === Team.NORTH_SOUTH
+            ? capotPoints + team0DeclGamePoints
+            : team0DeclGamePoints,
+        [Team.EAST_WEST]:
+          winningTeam === Team.EAST_WEST ? capotPoints + team1DeclGamePoints : team1DeclGamePoints,
+      };
+    } else {
+      // Defenders win CAPOT (CAPOT + INSIDE): Winner gets capot + ALL declarations, loser gets 0
+      totalPoints = {
+        [Team.NORTH_SOUTH]:
+          winningTeam === Team.NORTH_SOUTH ? capotPoints + totalDeclarationGamePoints : 0,
+        [Team.EAST_WEST]:
+          winningTeam === Team.EAST_WEST ? capotPoints + totalDeclarationGamePoints : 0,
+      };
+    }
 
     // Apply multiplier
     if (bidMultiplier === BidMultiplier.COUNTER || bidMultiplier === BidMultiplier.RECONTRE) {
@@ -425,7 +462,7 @@ export function calculateGameScoreAddition(
       };
     }
 
-    // For NORMAL: winner gets capot + declarations, loser gets declarations
+    // For NORMAL: return the calculated points
     return totalPoints;
   }
 
@@ -442,7 +479,10 @@ export function calculateGameScoreAddition(
   // For COUNTER or RECONTRE: only the winning team gets points
   if (bidMultiplier === BidMultiplier.COUNTER || bidMultiplier === BidMultiplier.RECONTRE) {
     const multiplier = MULTIPLIER_VALUES[bidMultiplier];
-    const winningTeam: Team = roundPoints[Team.NORTH_SOUTH] > roundPoints[Team.EAST_WEST] ? Team.NORTH_SOUTH : Team.EAST_WEST;
+    const winningTeam: Team =
+      roundPoints[Team.NORTH_SOUTH] > roundPoints[Team.EAST_WEST]
+        ? Team.NORTH_SOUTH
+        : Team.EAST_WEST;
     const totalGamePoints = gamePoints[Team.NORTH_SOUTH] + gamePoints[Team.EAST_WEST];
 
     return {

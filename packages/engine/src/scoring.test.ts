@@ -630,149 +630,189 @@ describe('scoring', () => {
 
   describe('calculateGameScoreAddition - Capot', () => {
     describe('Suit modes', () => {
-      it('should award 25 game points for capot without declarations (NORMAL)', () => {
-        // Team 0 wins all tricks, no declarations
+      it('should award 25 game points for capot without declarations - taker wins (NORMAL)', () => {
+        // Team 0 (taker) wins all tricks, no declarations
         const roundPoints = { 0: 162, 1: 0 };
+        const declarationPoints = { 0: 0, 1: 0 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.SPADES,
           BidMultiplier.NORMAL,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          0 // Team 0 is taker
         );
 
-        // Team 0: 25 (capot) + 16 (162→160→16) = 41
-        // But wait, if team 0 has all points, team 1 has 0
-        // Team 0: 25 (capot) + 0 (their declarations) = 25
-        // Actually, the 162 includes trick points, not just declarations
-        // Let me recalculate: capot gives 25 base points
-        // Team 0 gets 25 capot + rounded(162)/10 = 25 + 16 = 41
-        // Team 1 gets rounded(0)/10 = 0
-        expect(result[0]).toBe(41);
+        // Taker wins CAPOT: Team 0: 25 (capot) + 0 (their declarations) = 25
+        // Team 1: 0 (their declarations)
+        expect(result[0]).toBe(25);
         expect(result[1]).toBe(0);
       });
 
-      it('should award capot with declarations (NORMAL)', () => {
-        // Team 0 wins all tricks
+      it('should award capot with declarations - taker wins (NORMAL)', () => {
+        // Team 0 (taker) wins all tricks
         // Team 0 has 50 declaration points, Team 1 has 20 declaration points
-        const roundPoints = { 0: 50, 1: 20 };
+        const roundPoints = { 0: 212, 1: 20 }; // 162 tricks + 50 declarations for team 0
+        const declarationPoints = { 0: 50, 1: 20 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.HEARTS,
           BidMultiplier.NORMAL,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          0 // Team 0 is taker
         );
 
-        // Team 0: 25 (capot) + 5 (50→50→5) = 30
-        // Team 1: 2 (20→20→2) = 2
+        // Taker wins CAPOT: Team 0: 25 (capot) + 5 (their 50 decl) = 30
+        // Team 1: 2 (their 20 decl)
         expect(result[0]).toBe(30);
         expect(result[1]).toBe(2);
       });
 
-      it('should apply COUNTER multiplier to capot', () => {
-        // Team 0 wins all tricks with 100 declaration points
-        const roundPoints = { 0: 100, 1: 0 };
+      it('should award capot with declarations - defenders win (NORMAL)', () => {
+        // Team 0 (defenders) wins all tricks, Team 1 (taker) has declarations
+        // Team 0 has 0 declaration points, Team 1 has 40 declaration points
+        const roundPoints = { 0: 162, 1: 40 };
+        const declarationPoints = { 0: 0, 1: 40 };
+        const result = calculateGameScoreAddition(
+          roundPoints,
+          GameMode.HEARTS,
+          BidMultiplier.NORMAL,
+          false,
+          true, // isCapot
+          declarationPoints,
+          1 // Team 1 is taker
+        );
+
+        // Defenders win CAPOT (CAPOT + INSIDE): Team 0: 25 (capot) + 4 (all decl) = 29
+        // Team 1: 0
+        expect(result[0]).toBe(29);
+        expect(result[1]).toBe(0);
+      });
+
+      it('should apply COUNTER multiplier to capot - taker wins', () => {
+        // Team 0 (taker) wins all tricks with 100 declaration points
+        const roundPoints = { 0: 262, 1: 0 }; // 162 tricks + 100 declarations
+        const declarationPoints = { 0: 100, 1: 0 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.CLUBS,
           BidMultiplier.COUNTER,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          0 // Team 0 is taker
         );
 
-        // Before multiplier: Team 0 = 25 + 10 = 35, Team 1 = 0
-        // With COUNTER: Team 0 gets (35 + 0) × 2 = 70, Team 1 gets 0
+        // Taker wins CAPOT: Before multiplier: Team 0 = 25 + 10 = 35, Team 1 = 0
+        // With COUNTER: (35 + 0) × 2 = 70 to winner
         expect(result[0]).toBe(70);
         expect(result[1]).toBe(0);
       });
 
-      it('should apply RECONTRE multiplier to capot', () => {
-        // Team 1 wins all tricks with 50 declaration points
-        const roundPoints = { 0: 0, 1: 50 };
+      it('should apply RECONTRE multiplier to capot - defenders win', () => {
+        // Team 1 (defenders) wins all tricks, Team 0 (taker) has 50 declaration points
+        const roundPoints = { 0: 50, 1: 212 }; // Team 1: 162 tricks + 50 from team 0
+        const declarationPoints = { 0: 50, 1: 0 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.DIAMONDS,
           BidMultiplier.RECONTRE,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          0 // Team 0 is taker
         );
 
-        // Before multiplier: Team 0 = 0, Team 1 = 25 + 5 = 30
-        // With RECONTRE: Team 1 gets (0 + 30) × 4 = 120, Team 0 gets 0
+        // Defenders win CAPOT (CAPOT + INSIDE): Before multiplier: Team 1 = 25 + 5 = 30
+        // With RECONTRE: 30 × 4 = 120 to winner
         expect(result[0]).toBe(0);
         expect(result[1]).toBe(120);
       });
     });
 
     describe('All Trumps', () => {
-      it('should award 35 game points for capot (NORMAL)', () => {
-        // Team 0 wins all tricks, no declarations
+      it('should award 35 game points for capot - taker wins (NORMAL)', () => {
+        // Team 0 (taker) wins all tricks, no declarations
         const roundPoints = { 0: 258, 1: 0 };
+        const declarationPoints = { 0: 0, 1: 0 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.ALL_TRUMPS,
           BidMultiplier.NORMAL,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          0 // Team 0 is taker
         );
 
-        // Team 0: 35 (capot) + 26 (258→260→26) = 61
+        // Taker wins CAPOT: Team 0: 35 (capot) + 0 (no declarations) = 35
         // Team 1: 0
-        expect(result[0]).toBe(61);
+        expect(result[0]).toBe(35);
         expect(result[1]).toBe(0);
       });
 
-      it('should award capot with declarations (COUNTER)', () => {
-        // Team 0 wins all tricks with 100 declaration points
-        const roundPoints = { 0: 100, 1: 0 };
+      it('should award capot with declarations - defenders win (COUNTER)', () => {
+        // Team 0 (defenders) wins all tricks, Team 1 (taker) has 100 declaration points
+        const roundPoints = { 0: 258, 1: 100 }; // 258 tricks + 100 declarations from team 1
+        const declarationPoints = { 0: 0, 1: 100 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.ALL_TRUMPS,
           BidMultiplier.COUNTER,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          1 // Team 1 is taker
         );
 
-        // Before multiplier: Team 0 = 35 + 10 = 45, Team 1 = 0
-        // With COUNTER: Team 0 gets (45 + 0) × 2 = 90, Team 1 gets 0
+        // Defenders win CAPOT (CAPOT + INSIDE): Before multiplier: Team 0 = 35 + 10 = 45
+        // With COUNTER: 45 × 2 = 90 to winner
         expect(result[0]).toBe(90);
         expect(result[1]).toBe(0);
       });
     });
 
     describe('No Trumps', () => {
-      it('should award 35 game points for capot (NORMAL)', () => {
-        // Team 1 wins all tricks, no declarations (not allowed in No Trumps)
+      it('should award 35 game points for capot - taker wins (NORMAL)', () => {
+        // Team 1 (taker) wins all tricks, no declarations (not allowed in No Trumps)
         const roundPoints = { 0: 0, 1: 260 };
+        const declarationPoints = { 0: 0, 1: 0 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.NO_TRUMPS,
           BidMultiplier.NORMAL,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          1 // Team 1 is taker
         );
 
-        // Team 0: 0
-        // Team 1: 35 (capot) + 26 (260→260→26) = 61
+        // Taker wins CAPOT: Team 0: 0
+        // Team 1: 35 (capot) + 0 (no declarations) = 35
         expect(result[0]).toBe(0);
-        expect(result[1]).toBe(61);
+        expect(result[1]).toBe(35);
       });
 
-      it('should apply RECONTRE multiplier to capot', () => {
-        // Team 0 wins all tricks
+      it('should apply RECONTRE multiplier to capot - taker wins', () => {
+        // Team 0 (taker) wins all tricks
         const roundPoints = { 0: 260, 1: 0 };
+        const declarationPoints = { 0: 0, 1: 0 };
         const result = calculateGameScoreAddition(
           roundPoints,
           GameMode.NO_TRUMPS,
           BidMultiplier.RECONTRE,
           false,
-          true // isCapot
+          true, // isCapot
+          declarationPoints,
+          0 // Team 0 is taker
         );
 
-        // Before multiplier: Team 0 = 35 + 26 = 61, Team 1 = 0
-        // With RECONTRE: Team 0 gets (61 + 0) × 4 = 244, Team 1 gets 0
-        expect(result[0]).toBe(244);
+        // Taker wins CAPOT: Before multiplier: Team 0 = 35 + 0 = 35
+        // With RECONTRE: (35 + 0) × 4 = 140 to winner
+        expect(result[0]).toBe(140);
         expect(result[1]).toBe(0);
       });
     });
@@ -791,6 +831,134 @@ describe('scoring', () => {
       // Normal scoring: 100→100→10, 62→60→6
       expect(result[0]).toBe(10);
       expect(result[1]).toBe(6);
+    });
+  });
+
+  describe('CAPOT edge cases', () => {
+    it('should apply CAPOT scoring when taker wins all 8 tricks', () => {
+      // Taker (team 0) wins all tricks
+      const trickPoints = { 0: 152, 1: 0 };
+      const declarationPoints = { 0: 0, 1: 0 };
+
+      const result = calculateRoundScore(
+        trickPoints,
+        declarationPoints,
+        null,
+        0, // Team 0 is taker
+        GameMode.HEARTS,
+        BidMultiplier.NORMAL,
+        true // isCapot
+      );
+
+      // CAPOT: taker made contract, normal scoring applies
+      expect(result.scores[0]).toBe(152);
+      expect(result.scores[1]).toBe(0);
+      expect(result.isHanging).toBe(false);
+    });
+
+    it('should apply CAPOT scoring when defenders win all 8 tricks (CAPOT takes precedence over INSIDE)', () => {
+      // Defenders (team 0) win all tricks, taker (team 1) has declarations
+      const trickPoints = { 0: 152, 1: 0 };
+      const declarationPoints = { 0: 0, 1: 20 };
+      const beloteTeam = 1;
+
+      const result = calculateRoundScore(
+        trickPoints,
+        declarationPoints,
+        beloteTeam,
+        1, // Team 1 is taker
+        GameMode.HEARTS,
+        BidMultiplier.NORMAL,
+        true // isCapot
+      );
+
+      // CAPOT takes precedence over INSIDE
+      // Team 0 gets trick points, Team 1 gets declarations + Belote
+      expect(result.scores[0]).toBe(152);
+      expect(result.scores[1]).toBe(40); // 20 declarations + 20 Belote
+      expect(result.isHanging).toBe(false);
+    });
+
+    it('should apply CAPOT scoring in ALL_TRUMPS mode', () => {
+      // Defenders (team 0) win all tricks in ALL_TRUMPS
+      const trickPoints = { 0: 248, 1: 0 };
+      const declarationPoints = { 0: 0, 1: 20 };
+      const beloteTeam = 1;
+
+      const result = calculateRoundScore(
+        trickPoints,
+        declarationPoints,
+        beloteTeam,
+        1, // Team 1 is taker
+        GameMode.ALL_TRUMPS,
+        BidMultiplier.NORMAL,
+        true // isCapot
+      );
+
+      // CAPOT: Team 0 gets tricks, Team 1 gets declarations
+      expect(result.scores[0]).toBe(248);
+      expect(result.scores[1]).toBe(40);
+      expect(result.isHanging).toBe(false);
+    });
+
+    it('should NOT apply INSIDE when CAPOT is true', () => {
+      // This is the key test: CAPOT takes precedence over INSIDE
+      const trickPoints = { 0: 152, 1: 0 };
+      const declarationPoints = { 0: 0, 1: 20 };
+      const beloteTeam = 1;
+
+      // Without isCapot=true, this would be INSIDE (all points to team 0)
+      const resultWithoutCapot = calculateRoundScore(
+        trickPoints,
+        declarationPoints,
+        beloteTeam,
+        1, // Team 1 is taker (failed contract)
+        GameMode.HEARTS,
+        BidMultiplier.NORMAL,
+        false // NOT capot
+      );
+
+      // INSIDE: all points go to defenders
+      expect(resultWithoutCapot.scores[0]).toBe(192); // 152 + 20 + 20
+      expect(resultWithoutCapot.scores[1]).toBe(0);
+
+      // With isCapot=true, CAPOT scoring applies
+      const resultWithCapot = calculateRoundScore(
+        trickPoints,
+        declarationPoints,
+        beloteTeam,
+        1, // Team 1 is taker
+        GameMode.HEARTS,
+        BidMultiplier.NORMAL,
+        true // isCapot
+      );
+
+      // CAPOT: each team keeps their points
+      expect(resultWithCapot.scores[0]).toBe(152);
+      expect(resultWithCapot.scores[1]).toBe(40);
+    });
+
+    it('should apply CAPOT game points correctly - defenders win', () => {
+      // Test the full flow: round points → game points with CAPOT
+      // Team 0 (defenders) wins all tricks (258), Team 1 (taker) has 40 declarations
+      const roundPoints = { 0: 258, 1: 40 };
+      const declarationPoints = { 0: 0, 1: 40 };
+
+      const gamePoints = calculateGameScoreAddition(
+        roundPoints,
+        GameMode.ALL_TRUMPS,
+        BidMultiplier.NORMAL,
+        false, // not hanging
+        true, // isCapot
+        declarationPoints,
+        1 // Team 1 is taker
+      );
+
+      // Defenders win CAPOT (CAPOT + INSIDE): 35 base points
+      // Winner gets: 35 (capot) + ALL declarations (40→40→4)
+      // Loser gets: 0
+      expect(gamePoints[0]).toBe(39); // 35 + 4
+      expect(gamePoints[1]).toBe(0);
     });
   });
 });
