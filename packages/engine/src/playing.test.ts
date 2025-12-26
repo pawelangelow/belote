@@ -175,7 +175,7 @@ describe('playing', () => {
         },
       ];
 
-      const result = canMakeDeclarations(declarations, 0, GameMode.HEARTS);
+      const result = canMakeDeclarations(0, GameMode.HEARTS);
 
       expect(result.valid).toBe(true);
     });
@@ -193,7 +193,7 @@ describe('playing', () => {
         },
       ];
 
-      const result = canMakeDeclarations(declarations, 1, GameMode.HEARTS);
+      const result = canMakeDeclarations(1, GameMode.HEARTS);
 
       expect(result.valid).toBe(false);
       expect(result.reason).toContain('first trick');
@@ -212,14 +212,14 @@ describe('playing', () => {
         },
       ];
 
-      const result = canMakeDeclarations(declarations, 0, GameMode.NO_TRUMPS);
+      const result = canMakeDeclarations(0, GameMode.NO_TRUMPS);
 
       expect(result.valid).toBe(false);
       expect(result.reason).toContain('No Trumps');
     });
 
     it('should allow empty declarations array', () => {
-      const result = canMakeDeclarations([], 5, GameMode.HEARTS);
+      const result = canMakeDeclarations(5, GameMode.HEARTS);
 
       expect(result.valid).toBe(true);
     });
@@ -340,13 +340,7 @@ describe('playing', () => {
       const cardToPlay: Card = { suit: Suit.SPADES, rank: Rank.KING }; // trying to discard
 
       // Player 2 (NORTH) - partner (SOUTH) is NOT winning (WEST has higher card)
-      const result = isValidPlay(
-        cardToPlay,
-        hand,
-        currentTrick,
-        GameMode.HEARTS,
-        Player.NORTH
-      );
+      const result = isValidPlay(cardToPlay, hand, currentTrick, GameMode.HEARTS, Player.NORTH);
 
       expect(result.valid).toBe(false);
       expect(result.reason).toContain('Must play trump');
@@ -375,16 +369,9 @@ describe('playing', () => {
       const cardToPlay: Card = { suit: Suit.SPADES, rank: Rank.KING }; // discarding
 
       // Player 2 (NORTH) is partner of Player 0 (SOUTH) who is currently winning
-      const result = isValidPlay(
-        cardToPlay,
-        hand,
-        currentTrick,
-        GameMode.HEARTS,
-        Player.NORTH
-      );
+      const result = isValidPlay(cardToPlay, hand, currentTrick, GameMode.HEARTS, Player.NORTH);
 
       expect(result.valid).toBe(true);
     });
   });
 });
-

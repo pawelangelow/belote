@@ -8,26 +8,35 @@ import {
   GameMode,
 } from './types';
 
+// Sort cards by sequence order (always 7-8-9-10-J-Q-K-A)
+const sortForSequence = (a: Card, b: Card) =>
+  RANK_ORDER_SEQUENCE.indexOf(a.rank) - RANK_ORDER_SEQUENCE.indexOf(b.rank);
+
+const groupCardsBy = <K extends Suit | Rank>(
+  hand: Card[],
+  keyFn: (card: Card) => K
+): Map<K, Card[]> => {
+  const groups = new Map<K, Card[]>();
+  for (const card of hand) {
+    const key = keyFn(card);
+    if (!groups.has(key)) {
+      groups.set(key, []);
+    }
+    groups.get(key)!.push(card);
+  }
+  return groups;
+};
+
 export const findSequences = (hand: Card[]): Declaration[] => {
   const declarations: Declaration[] = [];
 
-  // Group cards by suit
-  const cardsBySuit = new Map<Suit, Card[]>();
-  for (const card of hand) {
-    if (!cardsBySuit.has(card.suit)) {
-      cardsBySuit.set(card.suit, []);
-    }
-    cardsBySuit.get(card.suit)!.push(card);
-  }
+  const cardsBySuit = groupCardsBy(hand, (card) => card.suit);
 
-  // Check each suit for sequences
   for (const cards of cardsBySuit.values()) {
+    // Skip suits with less than 3 cards
     if (cards.length < 3) continue;
 
-    // Sort cards by sequence order (always 7-8-9-10-J-Q-K-A)
-    const sortedCards = cards.sort((a, b) => {
-      return RANK_ORDER_SEQUENCE.indexOf(a.rank) - RANK_ORDER_SEQUENCE.indexOf(b.rank);
-    });
+    const sortedCards = cards.sort(sortForSequence);
 
     // Find consecutive sequences
     let currentSequence: Card[] = [sortedCards[0]];
@@ -56,7 +65,7 @@ export const findSequences = (hand: Card[]): Declaration[] => {
   return declarations;
 };
 
-function createSequenceDeclaration(cards: Card[]): Declaration {
+const createSequenceDeclaration = (cards: Card[]): Declaration => {
   let type: DeclarationType;
   let points: number;
 
@@ -72,19 +81,12 @@ function createSequenceDeclaration(cards: Card[]): Declaration {
   }
 
   return { type, cards: [...cards], points };
-}
+};
 
 export const findCarres = (hand: Card[]): Declaration[] => {
   const declarations: Declaration[] = [];
 
-  // Group cards by rank
-  const cardsByRank = new Map<Rank, Card[]>();
-  for (const card of hand) {
-    if (!cardsByRank.has(card.rank)) {
-      cardsByRank.set(card.rank, []);
-    }
-    cardsByRank.get(card.rank)!.push(card);
-  }
+  const cardsByRank = groupCardsBy(hand, (card) => card.rank);
 
   // Check for four of a kind
   for (const [rank, cards] of cardsByRank) {
@@ -136,11 +138,20 @@ export const findAllDeclarations = (hand: Card[]): Declaration[] => {
  *
  * For Carré:
  * - Compare by points (J=200, 9=150, A/10/K/Q=100)
+ *
+ * Note: Sequences and Carrés are never compared against each other (they are independent)
  */
 export function compareDeclarations(decl1: Declaration, decl2: Declaration): number {
-  // Sequences: compare by type first, then by highest card
-  if (decl1.type !== DeclarationType.CARRE && decl2.type !== DeclarationType.CARRE) {
-    // Type hierarchy: Quinte (100) > Quarte (50) > Tierce (20)
+  const isDecl1Carre = decl1.type === DeclarationType.CARRE;
+  const isDecl2Carre = decl2.type === DeclarationType.CARRE;
+
+  // Both are Carrés - compare by points
+  if (isDecl1Carre && isDecl2Carre) {
+    return decl1.points - decl2.points;
+  }
+
+  // Both are sequences - compare by type, then by highest card
+  if (!isDecl1Carre && !isDecl2Carre) {
     const typeOrder = {
       [DeclarationType.TIERCE]: 1,
       [DeclarationType.QUARTE]: 2,
@@ -171,36 +182,22 @@ export function compareDeclarations(decl1: Declaration, decl2: Declaration): num
     return rank1Index - rank2Index;
   }
 
-  // Carré: compare by points
-  if (decl1.type === DeclarationType.CARRE && decl2.type === DeclarationType.CARRE) {
-    return decl1.points - decl2.points;
-  }
-
-  // Should not compare Carré with sequences (they are independent)
-  // But if we do, Carré is stronger
-  if (decl1.type === DeclarationType.CARRE) {
-    return 1;
-  }
-  return -1;
+  // Invalid: comparing Carré with sequence
+  throw new Error('Cannot compare Carré with sequences - they are independent declaration types');
 }
 
-function getHighestCard(cards: Card[]): Card {
-  return cards.reduce((highest, card) => {
+const getHighestCard = (cards: Card[]): Card =>
+  cards.reduce((highest, card) => {
     const highestIndex = RANK_ORDER_SEQUENCE.indexOf(highest.rank);
     const cardIndex = RANK_ORDER_SEQUENCE.indexOf(card.rank);
     return cardIndex > highestIndex ? card : highest;
   });
-}
 
-export function canMakeDeclarations(
-  declarations: Declaration[],
+export const canMakeDeclarations = (
   completedTricks: number,
-  gameMode: GameMode | null
-): { valid: boolean; reason?: string } {
-  if (declarations.length === 0) {
-    return { valid: true };
-  }
-
+  gameMode: GameMode
+): { valid: boolean; reason?: string } => {
+  // TODO: implement declarations deny (a.k.a. east declared sequences, north declares higher sequence, west can't declares lower sequence)
   // Declarations can only be made during the first trick
   if (completedTricks > 0) {
     return { valid: false, reason: 'Declarations can only be made during the first trick' };
@@ -212,12 +209,12 @@ export function canMakeDeclarations(
   }
 
   return { valid: true };
-}
+};
 
-export function validateDeclarationCards(
+export const validateDeclarationCards = (
   declarations: Declaration[],
   hand: Card[]
-): { valid: boolean; reason?: string } {
+): { valid: boolean; reason?: string } => {
   for (const declaration of declarations) {
     for (const card of declaration.cards) {
       const hasCard = hand.some((c) => c.suit === card.suit && c.rank === card.rank);
@@ -230,12 +227,14 @@ export function validateDeclarationCards(
     }
   }
   return { valid: true };
-}
+};
 
-export function validateDeclarations(declarations: Declaration[]): {
+export const validateDeclarations = (
+  declarations: Declaration[]
+): {
   valid: boolean;
   reason?: string;
-} {
+} => {
   const usedCards = new Set<string>();
 
   for (const declaration of declarations) {
@@ -254,4 +253,4 @@ export function validateDeclarations(declarations: Declaration[]): {
   }
 
   return { valid: true };
-}
+};

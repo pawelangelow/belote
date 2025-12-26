@@ -164,11 +164,7 @@ export function playCard(
   }
 
   // Validate declarations timing and game mode
-  const canDeclare = canMakeDeclarations(
-    declarations,
-    state.completedTricks.length,
-    state.gameMode
-  );
+  const canDeclare = canMakeDeclarations(state.completedTricks.length, state.gameMode);
   if (!canDeclare.valid) {
     throw new Error(canDeclare.reason);
   }
