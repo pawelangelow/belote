@@ -1,8 +1,13 @@
-import { Card, Suit, Rank, Declaration, DeclarationType, RANK_ORDER_SEQUENCE, GameMode } from './types';
+import {
+  Card,
+  Suit,
+  Rank,
+  Declaration,
+  DeclarationType,
+  RANK_ORDER_SEQUENCE,
+  GameMode,
+} from './types';
 
-/**
- * Finds all sequences (tierce, quarte, quinte) in a hand
- */
 export const findSequences = (hand: Card[]): Declaration[] => {
   const declarations: Declaration[] = [];
 
@@ -51,9 +56,6 @@ export const findSequences = (hand: Card[]): Declaration[] => {
   return declarations;
 };
 
-/**
- * Creates a sequence declaration from cards
- */
 function createSequenceDeclaration(cards: Card[]): Declaration {
   let type: DeclarationType;
   let points: number;
@@ -72,9 +74,6 @@ function createSequenceDeclaration(cards: Card[]): Declaration {
   return { type, cards: [...cards], points };
 }
 
-/**
- * Finds all four-of-a-kind (carré) in a hand
- */
 export const findCarres = (hand: Card[]): Declaration[] => {
   const declarations: Declaration[] = [];
 
@@ -104,9 +103,6 @@ export const findCarres = (hand: Card[]): Declaration[] => {
   return declarations;
 };
 
-/**
- * Gets points for a carré based on rank
- */
 const getCarrePoints = (rank: Rank): number => {
   switch (rank) {
     case Rank.JACK:
@@ -123,9 +119,6 @@ const getCarrePoints = (rank: Rank): number => {
   }
 };
 
-/**
- * Finds all declarations in a hand
- */
 export const findAllDeclarations = (hand: Card[]): Declaration[] => {
   const sequences = findSequences(hand);
   const carres = findCarres(hand);
@@ -154,8 +147,14 @@ export function compareDeclarations(decl1: Declaration, decl2: Declaration): num
       [DeclarationType.QUINTE]: 3,
     };
 
-    const type1Order = typeOrder[decl1.type as DeclarationType.TIERCE | DeclarationType.QUARTE | DeclarationType.QUINTE];
-    const type2Order = typeOrder[decl2.type as DeclarationType.TIERCE | DeclarationType.QUARTE | DeclarationType.QUINTE];
+    const type1Order =
+      typeOrder[
+        decl1.type as DeclarationType.TIERCE | DeclarationType.QUARTE | DeclarationType.QUINTE
+      ];
+    const type2Order =
+      typeOrder[
+        decl2.type as DeclarationType.TIERCE | DeclarationType.QUARTE | DeclarationType.QUINTE
+      ];
 
     // Different types - higher type wins
     if (type1Order !== type2Order) {
@@ -185,9 +184,6 @@ export function compareDeclarations(decl1: Declaration, decl2: Declaration): num
   return -1;
 }
 
-/**
- * Gets the highest card from a set of cards (using sequence order)
- */
 function getHighestCard(cards: Card[]): Card {
   return cards.reduce((highest, card) => {
     const highestIndex = RANK_ORDER_SEQUENCE.indexOf(highest.rank);
@@ -196,9 +192,6 @@ function getHighestCard(cards: Card[]): Card {
   });
 }
 
-/**
- * Validates that declarations can be made (only during first trick and not in No Trumps)
- */
 export function canMakeDeclarations(
   declarations: Declaration[],
   completedTricks: number,
@@ -221,9 +214,6 @@ export function canMakeDeclarations(
   return { valid: true };
 }
 
-/**
- * Validates that all cards in declarations are in the player's hand
- */
 export function validateDeclarationCards(
   declarations: Declaration[],
   hand: Card[]
@@ -232,18 +222,20 @@ export function validateDeclarationCards(
     for (const card of declaration.cards) {
       const hasCard = hand.some((c) => c.suit === card.suit && c.rank === card.rank);
       if (!hasCard) {
-        return { valid: false, reason: `Card ${card.rank} of ${card.suit} is not in player's hand` };
+        return {
+          valid: false,
+          reason: `Card ${card.rank} of ${card.suit} is not in player's hand`,
+        };
       }
     }
   }
   return { valid: true };
 }
 
-/**
- * Validates that declarations don't use the same card multiple times
- * Returns true if valid, false if any card is used in multiple declarations
- */
-export function validateDeclarations(declarations: Declaration[]): { valid: boolean; reason?: string } {
+export function validateDeclarations(declarations: Declaration[]): {
+  valid: boolean;
+  reason?: string;
+} {
   const usedCards = new Set<string>();
 
   for (const declaration of declarations) {
