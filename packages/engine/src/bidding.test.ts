@@ -4,6 +4,8 @@ import {
   createBiddingState,
   hasContract,
   getBiddingResult,
+  getAvailableGameModes,
+  getValidBidActionTypes,
 } from './bidding';
 import { GameMode, BidMultiplier, BidActionType, Player } from './types';
 
@@ -348,6 +350,144 @@ describe('bidding', () => {
           processBid(state, Player.SOUTH, { type: BidActionType.RECONTRE });
         }).toThrow('Invalid bid: Cannot recontre - you are not the contracting team');
       });
+    });
+  });
+
+  describe('getAvailableGameModes', () => {
+    it('should return all modes when no current bid', () => {
+      const state = createBiddingState(Player.SOUTH);
+      const modes = getAvailableGameModes(state);
+
+      expect(modes).toEqual([
+        GameMode.CLUBS,
+        GameMode.DIAMONDS,
+        GameMode.HEARTS,
+        GameMode.SPADES,
+        GameMode.NO_TRUMPS,
+        GameMode.ALL_TRUMPS,
+      ]);
+    });
+
+    it('should return only higher modes when there is a current bid', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.HEARTS,
+      });
+
+      const modes = getAvailableGameModes(state);
+
+      expect(modes).toEqual([GameMode.SPADES, GameMode.NO_TRUMPS, GameMode.ALL_TRUMPS]);
+    });
+
+    it('should return empty array when at highest mode', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.ALL_TRUMPS,
+      });
+
+      const modes = getAvailableGameModes(state);
+
+      expect(modes).toEqual([]);
+    });
+  });
+
+  describe('getValidBidActionTypes', () => {
+    it('should return PASS and BID when no current bid', () => {
+      const state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      const actions = getValidBidActionTypes(Player.EAST, state);
+
+      expect(actions).toContain(BidActionType.PASS);
+      expect(actions).toContain(BidActionType.BID);
+      expect(actions).not.toContain(BidActionType.COUNTER);
+      expect(actions).not.toContain(BidActionType.RECONTRE);
+    });
+
+    it('should include COUNTER for opposite team', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.HEARTS,
+      });
+
+      // NORTH is next, opposite team from EAST
+      const actions = getValidBidActionTypes(Player.NORTH, state);
+
+      expect(actions).toContain(BidActionType.PASS);
+      expect(actions).toContain(BidActionType.BID);
+      expect(actions).toContain(BidActionType.COUNTER);
+      expect(actions).not.toContain(BidActionType.RECONTRE);
+    });
+
+    it('should not include COUNTER for same team', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.HEARTS,
+      });
+
+      // WEST is same team as EAST
+      const actions = getValidBidActionTypes(Player.WEST, state);
+
+      expect(actions).toContain(BidActionType.PASS);
+      expect(actions).toContain(BidActionType.BID);
+      expect(actions).not.toContain(BidActionType.COUNTER);
+    });
+
+    it('should include RECONTRE for same team after counter', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.HEARTS,
+      });
+      state = processBid(state, Player.NORTH, { type: BidActionType.COUNTER });
+
+      // WEST is same team as EAST (the bidder)
+      const actions = getValidBidActionTypes(Player.WEST, state);
+
+      expect(actions).toContain(BidActionType.PASS);
+      expect(actions).toContain(BidActionType.BID);
+      expect(actions).toContain(BidActionType.RECONTRE);
+      expect(actions).not.toContain(BidActionType.COUNTER);
+    });
+
+    it('should return empty array when bidding is complete', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.HEARTS,
+      });
+      state = processBid(state, Player.NORTH, { type: BidActionType.PASS });
+      state = processBid(state, Player.WEST, { type: BidActionType.PASS });
+      state = processBid(state, Player.SOUTH, { type: BidActionType.PASS });
+
+      const actions = getValidBidActionTypes(Player.EAST, state);
+
+      expect(actions).toEqual([]);
+    });
+
+    it('should not include BID when at highest mode', () => {
+      let state = createBiddingState(Player.SOUTH);
+      // SOUTH deals, so EAST is first
+      state = processBid(state, Player.EAST, {
+        type: BidActionType.BID,
+        mode: GameMode.ALL_TRUMPS,
+      });
+
+      // NORTH is opposite team
+      const actions = getValidBidActionTypes(Player.NORTH, state);
+
+      expect(actions).toContain(BidActionType.PASS);
+      expect(actions).toContain(BidActionType.COUNTER);
+      expect(actions).not.toContain(BidActionType.BID);
     });
   });
 });

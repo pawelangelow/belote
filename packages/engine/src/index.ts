@@ -33,6 +33,8 @@ export {
   processBid,
   hasContract,
   getBiddingResult,
+  getAvailableGameModes,
+  getValidBidActionTypes,
 } from './bidding';
 
 // Playing

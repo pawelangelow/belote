@@ -164,3 +164,56 @@ export const getBiddingResult = (
     takerTeam: state.taker !== null ? getPlayerTeam(state.taker) : null,
   };
 };
+
+/**
+ * Get available game modes that can be bid given the current state
+ */
+export const getAvailableGameModes = (state: BiddingState): GameMode[] => {
+  if (state.gameMode === null) {
+    // No current bid - all modes available
+    return [...GAME_MODE_HIERARCHY];
+  }
+
+  // Can only bid higher than current mode
+  const currentIndex = GAME_MODE_HIERARCHY.indexOf(state.gameMode);
+  return GAME_MODE_HIERARCHY.slice(currentIndex + 1);
+};
+
+/**
+ * Get valid bid action types for a player given the current state
+ */
+export const getValidBidActionTypes = (player: Player, state: BiddingState): BidActionType[] => {
+  if (state.isComplete) {
+    return [];
+  }
+
+  const actions: BidActionType[] = [BidActionType.PASS];
+
+  // Can bid if there are available modes
+  const availableModes = getAvailableGameModes(state);
+  if (availableModes.length > 0) {
+    actions.push(BidActionType.BID);
+  }
+
+  // Can counter if opposite team has bid and no counter yet
+  if (
+    state.gameMode !== null &&
+    state.taker !== null &&
+    !areTeammates(player, state.taker) &&
+    state.bidMultiplier === BidMultiplier.NORMAL
+  ) {
+    actions.push(BidActionType.COUNTER);
+  }
+
+  // Can recontre if same team and counter exists
+  if (
+    state.gameMode !== null &&
+    state.taker !== null &&
+    areTeammates(player, state.taker) &&
+    state.bidMultiplier === BidMultiplier.COUNTER
+  ) {
+    actions.push(BidActionType.RECONTRE);
+  }
+
+  return actions;
+};

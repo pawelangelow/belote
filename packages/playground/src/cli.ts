@@ -17,7 +17,8 @@ import {
   getValidPlays,
   sortHand,
   canAnnounceBelote,
-  areTeammates,
+  getAvailableGameModes,
+  getValidBidActionTypes,
 } from '@belote/engine';
 import {
   displayGameHeader,
@@ -35,46 +36,26 @@ import {
 import { FileLogger } from '@belote/loggers';
 
 async function promptBid(player: Player, state: GameState): Promise<BidAction> {
-  const choices: string[] = [BidActionType.PASS];
+  // Get valid bid action types from the engine
+  const biddingState = {
+    bids: state.bids,
+    currentPlayer: state.currentPlayer,
+    dealer: state.dealer,
+    consecutivePassCount: 0, // Not tracked in GameState, but not needed for validation
+    gameMode: state.gameMode,
+    bidMultiplier: state.bidMultiplier,
+    taker: state.taker,
+    isComplete: state.phase !== GamePhase.BIDDING,
+  };
 
-  // Can always bid higher
-  if (state.gameMode === null) {
-    choices.push(BidActionType.BID);
-  } else {
-    // Can bid higher modes
-    const currentModeIndex = [
-      GameMode.CLUBS,
-      GameMode.DIAMONDS,
-      GameMode.HEARTS,
-      GameMode.SPADES,
-      GameMode.NO_TRUMPS,
-      GameMode.ALL_TRUMPS,
-    ].indexOf(state.gameMode);
-
-    if (currentModeIndex < 5) {
-      // Can still bid higher
-      choices.push(BidActionType.BID);
-    }
-  }
-
-  // Can counter if opposite team has bid and no counter yet
-  if (state.gameMode !== null && state.taker !== null) {
-    if (!areTeammates(player, state.taker) && state.bidMultiplier === 'NORMAL') {
-      choices.push(BidActionType.COUNTER);
-    }
-
-    // Can recontre if same team and counter exists
-    if (areTeammates(player, state.taker) && state.bidMultiplier === 'COUNTER') {
-      choices.push(BidActionType.RECONTRE);
-    }
-  }
+  const validActionTypes = getValidBidActionTypes(player, biddingState);
 
   const { action } = await inquirer.prompt([
     {
       type: 'list',
       name: 'action',
       message: `${getPlayerName(player)}, what do you want to do?`,
-      choices,
+      choices: validActionTypes,
     },
   ]);
 
@@ -90,30 +71,8 @@ async function promptBid(player: Player, state: GameState): Promise<BidAction> {
     return { type: BidActionType.RECONTRE };
   }
 
-  // BID action - choose mode
-  const availableModes: GameMode[] = [];
-
-  if (state.gameMode === null) {
-    availableModes.push(
-      GameMode.CLUBS,
-      GameMode.DIAMONDS,
-      GameMode.HEARTS,
-      GameMode.SPADES,
-      GameMode.NO_TRUMPS,
-      GameMode.ALL_TRUMPS
-    );
-  } else {
-    const hierarchy = [
-      GameMode.CLUBS,
-      GameMode.DIAMONDS,
-      GameMode.HEARTS,
-      GameMode.SPADES,
-      GameMode.NO_TRUMPS,
-      GameMode.ALL_TRUMPS,
-    ];
-    const currentIndex = hierarchy.indexOf(state.gameMode);
-    availableModes.push(...hierarchy.slice(currentIndex + 1));
-  }
+  // BID action - choose mode using engine helper
+  const availableModes = getAvailableGameModes(biddingState);
 
   const { mode } = await inquirer.prompt([
     {
@@ -263,7 +222,12 @@ async function runPlayingPhase(state: GameState): Promise<GameState> {
       // Check if player can announce Belote
       let announceBelote = false;
       if (currentState.beloteTeam === null) {
-        const canAnnounce = canAnnounceBelote(card, currentState.hands[player], currentState.gameMode, currentState.currentTrick);
+        const canAnnounce = canAnnounceBelote(
+          card,
+          currentState.hands[player],
+          currentState.gameMode,
+          currentState.currentTrick
+        );
 
         if (canAnnounce) {
           const { announce } = await inquirer.prompt([
@@ -329,9 +293,9 @@ async function playGame(): Promise<void> {
       message: 'Who should be the dealer?',
       choices: [
         { name: 'South (Team North-South)', value: Player.SOUTH },
-        { name: 'West (Team East-West)', value: Player.WEST },
-        { name: 'North (Team North-South)', value: Player.NORTH },
         { name: 'East (Team East-West)', value: Player.EAST },
+        { name: 'North (Team North-South)', value: Player.NORTH },
+        { name: 'West (Team East-West)', value: Player.WEST },
       ],
       default: Player.SOUTH,
     },
@@ -350,19 +314,18 @@ async function playGame(): Promise<void> {
   game = await runBiddingPhase(game);
 
   if (game.phase === GamePhase.FINISHED) {
+    // All players passed - no contract
     displayError('No one took! Round is over.');
-    logger.logGameEnd();
-    logger.save();
-    return;
+  } else {
+    // Normal game - play the round
+    displayGameHeader(game);
+
+    // Playing phase (declarations happen during first trick)
+    game = await runPlayingPhase(game);
+
+    // Show results
+    displayRoundResult(game);
   }
-
-  displayGameHeader(game);
-
-  // Playing phase (declarations happen during first trick)
-  game = await runPlayingPhase(game);
-
-  // Show results
-  displayRoundResult(game);
 
   // End game logging
   logger.logGameEnd();
