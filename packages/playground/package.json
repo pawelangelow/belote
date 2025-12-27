@@ -22,6 +22,7 @@
   "license": "MIT",
   "dependencies": {
     "@belote/engine": "^0.1.0",
+    "@belote/loggers": "^0.1.0",
     "chalk": "^5.6.2",
     "inquirer": "^12.11.1"
   },

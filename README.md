@@ -14,6 +14,7 @@ This is a TypeScript monorepo using npm workspaces:
 belote/
 ├── packages/
 │   ├── engine/          # Core game engine (@belote/engine)
+│   ├── loggers/         # Logging implementations (@belote/loggers)
 │   └── playground/      # Interactive CLI playground (@belote/playground)
 ```
 
@@ -24,12 +25,19 @@ belote/
   - ✅ Declaration system (sequences, carrés, Belote)
   - ✅ Trick-taking with card play validation
   - ✅ Comprehensive scoring (inside, capot, hanging games)
+  - ✅ GameHooks interface for observing game events
+
+- **[@belote/loggers](./packages/loggers)** - Logging implementations
+  - 📝 FileLogger - Logs all game events to timestamped files
+  - ✅ Integrates via GameHooks - logs come directly from engine
+  - 🎯 Single source of truth for game data
 
 - **[@belote/playground](./packages/playground)** - Interactive CLI for testing
   - 🎮 Control all 4 players manually
   - 🎨 Colorful card display with directional player names
   - ✅ Real-time validation feedback
   - 📊 Detailed scoring breakdown
+  - 📝 Automatic game logging
 
 ## Prerequisites
 

@@ -1,0 +1,26 @@
+{
+  "name": "@belote/loggers",
+  "version": "0.1.0",
+  "description": "Logging implementations for Belote game engine",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint src --ext .ts",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "belote",
+    "logger",
+    "game-logging"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@belote/engine": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5"
+  }
+}
+

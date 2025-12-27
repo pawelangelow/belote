@@ -181,6 +181,9 @@ export type GameState = {
   teamScores: Record<Team, number>;
   roundScores: Record<Team, number>;
   hangingPoints: number; // Points from hanging (tie) games, awarded to next winner
+
+  // Hooks (optional)
+  hooks?: GameHooks;
 };
 
 /**
@@ -274,3 +277,67 @@ export const MULTIPLIER_VALUES: Record<BidMultiplier, number> = {
   [BidMultiplier.COUNTER]: 2,
   [BidMultiplier.RECONTRE]: 4,
 };
+
+/**
+ * Hook parameters for bid made event
+ */
+export interface BidMadeParams {
+  player: Player;
+  bid: BidAction;
+  biddingComplete: boolean;
+  contract?: {
+    gameMode: GameMode;
+    taker: Player;
+    multiplier: BidMultiplier;
+  };
+}
+
+/**
+ * Hook parameters for card played event
+ */
+export interface CardPlayedParams {
+  player: Player;
+  card: Card;
+  hand: Card[];
+  declarations?: Declaration[];
+  trickComplete: boolean;
+  trick?: {
+    number: number;
+    winner: Player;
+    points: number;
+    cards: Array<{ player: Player; card: Card }>;
+  };
+  roundComplete: boolean;
+  roundResult?: {
+    trickPoints: Record<Team, number>;
+    declarationPoints: Record<Team, number>;
+    beloteTeam: Team | null;
+    roundScores: Record<Team, number>;
+    gameScores: Record<Team, number>;
+    declarationCompetition: {
+      sequenceWinner: Team | null;
+      carreWinner: Team | null;
+      nsDeclarations: Declaration[];
+      ewDeclarations: Declaration[];
+    };
+  };
+}
+
+/**
+ * Game hooks for observing game events
+ * All hooks are optional and called after the action completes successfully
+ */
+export interface GameHooks {
+  /**
+   * Called when a bid is made
+   * If biddingComplete is true, contract will contain the final contract details
+   */
+  onBidMade?(params: BidMadeParams): void;
+
+  /**
+   * Called when a card is played
+   * If trickComplete is true, trick will contain the completed trick details
+   * If roundComplete is true, roundResult will contain the round scoring details
+   */
+  onCardPlayed?(params: CardPlayedParams): void;
+}

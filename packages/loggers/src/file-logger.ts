@@ -1,23 +1,36 @@
 import fs from 'fs';
 import path from 'path';
 import {
-  GameState,
   Player,
   Card,
-  BidAction,
   BidActionType,
   Declaration,
   DeclarationType,
   Team,
   formatCard,
-  determineSequenceWinner,
-  determineCarreWinner,
+  GameHooks,
+  BidMadeParams,
+  CardPlayedParams,
 } from '@belote/engine';
-import { getPlayerName } from './display';
 
-export class GameLogger {
+// Player names mapping
+const PLAYER_NAMES: Record<Player, string> = {
+  [Player.SOUTH]: 'South',
+  [Player.WEST]: 'West',
+  [Player.NORTH]: 'North',
+  [Player.EAST]: 'East',
+};
+
+function getPlayerName(player: Player): string {
+  return PLAYER_NAMES[player];
+}
+
+export class FileLogger implements GameHooks {
   private logs: string[] = [];
   private logFilePath: string;
+  private gameStarted: boolean = false;
+  private biddingStarted: boolean = false;
+  private playingStarted: boolean = false;
 
   constructor(logDir: string = './game-logs') {
     // Create logs directory if it doesn't exist
@@ -30,6 +43,9 @@ export class GameLogger {
     this.logFilePath = path.join(logDir, `game-${timestamp}.txt`);
   }
 
+  /**
+   * Initialize the game log (call this manually before starting)
+   */
   logGameStart(dealer: Player): void {
     this.logs.push('═══════════════════════════════════════');
     this.logs.push('         BELOTE GAME LOG');
@@ -37,14 +53,22 @@ export class GameLogger {
     this.logs.push(`Started: ${new Date().toISOString()}`);
     this.logs.push(`Dealer: ${getPlayerName(dealer)}`);
     this.logs.push('');
+    this.gameStarted = true;
   }
 
-  logBiddingStart(): void {
-    this.logs.push('━━━ BIDDING PHASE ━━━');
-    this.logs.push('');
-  }
+  /**
+   * Hook: Called when a bid is made
+   */
+  onBidMade(params: BidMadeParams): void {
+    // Log bidding phase header on first bid
+    if (!this.biddingStarted) {
+      this.logs.push('━━━ BIDDING PHASE ━━━');
+      this.logs.push('');
+      this.biddingStarted = true;
+    }
 
-  logBid(player: Player, bid: BidAction): void {
+    // Log the bid
+    const { player, bid } = params;
     let bidText = '';
     if (bid.type === BidActionType.PASS) {
       bidText = 'PASS';
@@ -56,111 +80,94 @@ export class GameLogger {
       bidText = 'RECONTRE';
     }
     this.logs.push(`${getPlayerName(player)}: ${bidText}`);
-  }
 
-  logBiddingResult(state: GameState): void {
-    this.logs.push('');
-    if (state.gameMode && state.taker !== null) {
-      this.logs.push(`Result: ${state.gameMode} (taken by ${getPlayerName(state.taker)})`);
-      this.logs.push(`Multiplier: ${state.bidMultiplier}`);
-    } else {
-      this.logs.push('Result: No one took');
+    // Log bidding result if complete
+    if (params.biddingComplete) {
+      this.logs.push('');
+      if (params.contract) {
+        this.logs.push(`Result: ${params.contract.gameMode} (taken by ${getPlayerName(params.contract.taker)})`);
+        this.logs.push(`Multiplier: ${params.contract.multiplier}`);
+      } else {
+        this.logs.push('Result: No one took');
+      }
+      this.logs.push('');
     }
-    this.logs.push('');
   }
 
-  logPlayingStart(): void {
-    this.logs.push('━━━ PLAYING PHASE ━━━');
-    this.logs.push('');
-  }
+  /**
+   * Hook: Called when a card is played
+   */
+  onCardPlayed(params: CardPlayedParams): void {
+    // Log playing phase header on first card
+    if (!this.playingStarted) {
+      this.logs.push('━━━ PLAYING PHASE ━━━');
+      this.logs.push('');
+      this.playingStarted = true;
+    }
 
-  logCardPlay(
-    player: Player,
-    hand: Card[],
-    card: Card,
-    declarations: Declaration[],
-    isFirstTrick: boolean
-  ): void {
+    // Log the card play
+    const { player, card, hand, declarations } = params;
     const handStr = hand.map(formatCard).join(' ');
     const cardStr = formatCard(card);
-    
-    let line = `${getPlayerName(player)} - Hand: [${handStr}] - Played: ${cardStr}`;
-    
-    if (isFirstTrick && declarations.length > 0) {
+
+    let line = `${getPlayerName(player)} - [${handStr}] - Played: ${cardStr}`;
+
+    if (declarations && declarations.length > 0) {
       const declStr = declarations
         .map((d) => `${d.type}(${d.points}pts)`)
         .join(', ');
       line += ` - Declared: ${declStr}`;
     }
-    
+
     this.logs.push(line);
+
+    // Log trick result if complete
+    if (params.trickComplete && params.trick) {
+      this.logs.push(`  → Trick ${params.trick.number} won by ${getPlayerName(params.trick.winner)} (${params.trick.points} points)`);
+      this.logs.push('');
+    }
+
+    // Log round result if complete
+    if (params.roundComplete && params.roundResult) {
+      this.logRoundResult(params.roundResult);
+    }
   }
 
-  logTrickResult(trickNumber: number, winner: Player, points: number): void {
-    this.logs.push(`  → Trick ${trickNumber} won by ${getPlayerName(winner)} (${points} points)`);
-    this.logs.push('');
-  }
-
-  logRoundResult(state: GameState): void {
+  /**
+   * Log round result (called from onCardPlayed hook)
+   */
+  private logRoundResult(roundResult: CardPlayedParams['roundResult']): void {
+    if (!roundResult) return;
     this.logs.push('━━━ ROUND RESULT ━━━');
     this.logs.push('');
 
+    // Get declarations from round result
+    const { declarationCompetition } = roundResult;
+    const { nsDeclarations, ewDeclarations, sequenceWinner, carreWinner } = declarationCompetition;
+
     // Log all declarations
-    const hasDeclarations =
-      state.declarations[Player.NORTH].length > 0 ||
-      state.declarations[Player.SOUTH].length > 0 ||
-      state.declarations[Player.EAST].length > 0 ||
-      state.declarations[Player.WEST].length > 0;
+    const hasDeclarations = nsDeclarations.length > 0 || ewDeclarations.length > 0;
 
     if (hasDeclarations) {
       this.logs.push('Declarations:');
 
-      // Group declarations by team
-      const nsDeclarations = [
-        ...state.declarations[Player.NORTH],
-        ...state.declarations[Player.SOUTH],
-      ];
-      const ewDeclarations = [
-        ...state.declarations[Player.EAST],
-        ...state.declarations[Player.WEST],
-      ];
-
-      // Determine winners for sequences and carrés using engine functions
-      const sequenceWinner = determineSequenceWinner(nsDeclarations, ewDeclarations);
-      const carreWinner = determineCarreWinner(nsDeclarations, ewDeclarations);
-
       // Team North-South
       if (nsDeclarations.length > 0) {
         this.logs.push('  Team North-South:');
-        if (state.declarations[Player.NORTH].length > 0) {
-          state.declarations[Player.NORTH].forEach((decl) => {
-            const cardsStr = decl.cards.map(formatCard).join(' ');
-            this.logs.push(`    North: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
-          });
-        }
-        if (state.declarations[Player.SOUTH].length > 0) {
-          state.declarations[Player.SOUTH].forEach((decl) => {
-            const cardsStr = decl.cards.map(formatCard).join(' ');
-            this.logs.push(`    South: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
-          });
-        }
+        nsDeclarations.forEach((decl) => {
+          const cardsStr = decl.cards.map(formatCard).join(' ');
+          // We don't have player info in declarations, so just list them
+          this.logs.push(`    ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
+        });
       }
 
       // Team East-West
       if (ewDeclarations.length > 0) {
         this.logs.push('  Team East-West:');
-        if (state.declarations[Player.EAST].length > 0) {
-          state.declarations[Player.EAST].forEach((decl) => {
-            const cardsStr = decl.cards.map(formatCard).join(' ');
-            this.logs.push(`    East: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
-          });
-        }
-        if (state.declarations[Player.WEST].length > 0) {
-          state.declarations[Player.WEST].forEach((decl) => {
-            const cardsStr = decl.cards.map(formatCard).join(' ');
-            this.logs.push(`    West: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
-          });
-        }
+        ewDeclarations.forEach((decl) => {
+          const cardsStr = decl.cards.map(formatCard).join(' ');
+          this.logs.push(`    ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
+        });
       }
 
       this.logs.push('');
@@ -212,23 +219,26 @@ export class GameLogger {
     }
 
     // Log Belote announcements
-    if (state.beloteTeam !== null) {
+    if (roundResult.beloteTeam !== null) {
       this.logs.push('Belote Announcements:');
-      const teamName = state.beloteTeam === 0 ? 'Team North-South' : 'Team East-West';
+      const teamName = roundResult.beloteTeam === Team.NORTH_SOUTH ? 'Team North-South' : 'Team East-West';
       this.logs.push(`  ${teamName}: Belote (20pts)`);
       this.logs.push('');
     }
 
     this.logs.push(`Round Scores:`);
-    this.logs.push(`  Team North-South: ${state.roundScores[0]} points`);
-    this.logs.push(`  Team East-West: ${state.roundScores[1]} points`);
+    this.logs.push(`  Team North-South: ${roundResult.roundScores[Team.NORTH_SOUTH]} points`);
+    this.logs.push(`  Team East-West: ${roundResult.roundScores[Team.EAST_WEST]} points`);
     this.logs.push('');
     this.logs.push(`Game Scores:`);
-    this.logs.push(`  Team North-South: ${state.teamScores[0]} points`);
-    this.logs.push(`  Team East-West: ${state.teamScores[1]} points`);
+    this.logs.push(`  Team North-South: ${roundResult.gameScores[Team.NORTH_SOUTH]} points`);
+    this.logs.push(`  Team East-West: ${roundResult.gameScores[Team.EAST_WEST]} points`);
     this.logs.push('');
   }
 
+  /**
+   * End the game log (call this manually after game ends)
+   */
   logGameEnd(): void {
     this.logs.push('═══════════════════════════════════════');
     this.logs.push(`Ended: ${new Date().toISOString()}`);

@@ -32,7 +32,7 @@ import {
   displayCard,
   getPlayerName,
 } from './display';
-import { GameLogger } from './game-logger';
+import { FileLogger } from '@belote/loggers';
 
 async function promptBid(player: Player, state: GameState): Promise<BidAction> {
   const choices: string[] = [BidActionType.PASS];
@@ -185,10 +185,9 @@ async function promptCardPlay(
   return sortedHand[cardIndex];
 }
 
-async function runBiddingPhase(state: GameState, logger: GameLogger): Promise<GameState> {
+async function runBiddingPhase(state: GameState): Promise<GameState> {
   let currentState = state;
 
-  logger.logBiddingStart();
   displayBiddingHistory(currentState.bids);
 
   while (currentState.phase === GamePhase.BIDDING) {
@@ -199,8 +198,6 @@ async function runBiddingPhase(state: GameState, logger: GameLogger): Promise<Ga
     try {
       const bid = await promptBid(player, currentState);
       currentState = makeBid(currentState, player, bid);
-
-      logger.logBid(player, bid);
 
       if (bid.type === BidActionType.PASS) {
         displaySuccess(`${getPlayerName(player)} passed.`);
@@ -218,17 +215,15 @@ async function runBiddingPhase(state: GameState, logger: GameLogger): Promise<Ga
     }
   }
 
-  logger.logBiddingResult(currentState);
   return currentState;
 }
 
 // Declarations phase has been removed - declarations now happen during the first trick
 
-async function runPlayingPhase(state: GameState, logger: GameLogger): Promise<GameState> {
+async function runPlayingPhase(state: GameState): Promise<GameState> {
   let currentState = state;
   let trickNumber = 1;
 
-  logger.logPlayingStart();
   console.log('\n━━━ Playing Phase ━━━\n');
 
   while (currentState.phase === GamePhase.PLAYING) {
@@ -285,9 +280,6 @@ async function runPlayingPhase(state: GameState, logger: GameLogger): Promise<Ga
 
       const previousTrickLength = currentState.currentTrick.length;
 
-      // Log the card play (before playing, so we have the full hand)
-      logger.logCardPlay(player, currentState.hands[player], card, declarations, isFirstTrick);
-
       currentState = playCard(currentState, player, card, declarations, announceBelote);
 
       displaySuccess(`${getPlayerName(player)} played ${displayCard(card)}`);
@@ -302,7 +294,6 @@ async function runPlayingPhase(state: GameState, logger: GameLogger): Promise<Ga
         currentState.completedTricks.length === trickNumber
       ) {
         const lastTrick = currentState.completedTricks[trickNumber - 1];
-        logger.logTrickResult(trickNumber, lastTrick.winner, lastTrick.points);
         displayTrickResult(trickNumber, lastTrick.winner, lastTrick.points);
         trickNumber++;
 
@@ -347,15 +338,16 @@ async function playGame(): Promise<void> {
   ]);
 
   // Create game logger
-  const logger = new GameLogger();
+  const logger = new FileLogger();
   logger.logGameStart(dealer as Player);
 
-  let game = createGame(dealer as Player);
+  // Create game with logger as hooks
+  let game = createGame(dealer as Player, { hooks: logger });
 
   displayGameHeader(game);
 
   // Bidding phase
-  game = await runBiddingPhase(game, logger);
+  game = await runBiddingPhase(game);
 
   if (game.phase === GamePhase.FINISHED) {
     displayError('No one took! Round is over.');
@@ -367,10 +359,9 @@ async function playGame(): Promise<void> {
   displayGameHeader(game);
 
   // Playing phase (declarations happen during first trick)
-  game = await runPlayingPhase(game, logger);
+  game = await runPlayingPhase(game);
 
   // Show results
-  logger.logRoundResult(game);
   displayRoundResult(game);
 
   // End game logging

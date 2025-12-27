@@ -7,6 +7,7 @@ import {
   BidAction,
   Declaration,
   BidMultiplier,
+  GameHooks,
 } from './types';
 import { createDeck, shuffleDeck } from './deck';
 import { createBiddingState, processBid, getBiddingResult } from './bidding';
@@ -18,11 +19,15 @@ import {
 } from './declarations';
 import { completeTrick, completeRound } from './tricks';
 import { getPlayerAfterDealer, getNextPlayer, getPlayerTeam } from './player-utils';
+import { determineSequenceWinner, determineCarreWinner } from './scoring';
 
 /**
  * Creates a new game state
  */
-export function createGame(dealer: Player = Player.SOUTH): GameState {
+export function createGame(
+  dealer: Player = Player.SOUTH,
+  options?: { hooks?: GameHooks }
+): GameState {
   const deck = shuffleDeck(createDeck());
 
   // Deal 5 cards to each player for bidding (3+2 deal)
@@ -64,6 +69,7 @@ export function createGame(dealer: Player = Player.SOUTH): GameState {
       [Team.EAST_WEST]: 0,
     },
     hangingPoints: 0,
+    hooks: options?.hooks,
   };
 }
 
@@ -128,6 +134,20 @@ export function makeBid(state: GameState, player: Player, bid: BidAction): GameS
       newState.phase = GamePhase.FINISHED;
     }
   }
+
+  // Call hook after bid is processed
+  state.hooks?.onBidMade?.({
+    player,
+    bid,
+    biddingComplete: newBiddingState.isComplete,
+    contract: newBiddingState.isComplete && newBiddingState.gameMode && newBiddingState.taker !== null
+      ? {
+          gameMode: newBiddingState.gameMode,
+          taker: newBiddingState.taker,
+          multiplier: newBiddingState.bidMultiplier,
+        }
+      : undefined,
+  });
 
   return newState;
 }
@@ -226,17 +246,75 @@ export function playCard(
         : state.declarations,
   };
 
+  // Prepare hook data
+  const trickComplete = newTrick.length === 4;
+  let trickData: { number: number; winner: Player; points: number; cards: Array<{ player: Player; card: Card }> } | undefined;
+  let roundComplete = false;
+  let roundResultData: any | undefined;
+
   // Check if trick is complete
-  if (newTrick.length === 4) {
+  if (trickComplete) {
     newState = completeTrick(newState, newTrick);
+
+    // Get the completed trick data
+    const completedTrick = newState.completedTricks[newState.completedTricks.length - 1];
+    trickData = {
+      number: newState.completedTricks.length,
+      winner: completedTrick.winner,
+      points: completedTrick.points,
+      cards: completedTrick.cards,
+    };
 
     // Check if round is complete (all 8 tricks played)
     if (newState.completedTricks.length === 8) {
+      roundComplete = true;
       newState = completeRound(newState);
+
+      // Gather round result data for hook
+      const nsDeclarations = [
+        ...newState.declarations[Player.NORTH],
+        ...newState.declarations[Player.SOUTH],
+      ];
+      const ewDeclarations = [
+        ...newState.declarations[Player.EAST],
+        ...newState.declarations[Player.WEST],
+      ];
+
+      roundResultData = {
+        trickPoints: {
+          [Team.NORTH_SOUTH]: 0, // TODO: Calculate from tricks
+          [Team.EAST_WEST]: 0,
+        },
+        declarationPoints: {
+          [Team.NORTH_SOUTH]: 0, // TODO: Calculate from declarations
+          [Team.EAST_WEST]: 0,
+        },
+        beloteTeam: newState.beloteTeam,
+        roundScores: newState.roundScores,
+        gameScores: newState.teamScores,
+        declarationCompetition: {
+          sequenceWinner: determineSequenceWinner(nsDeclarations, ewDeclarations),
+          carreWinner: determineCarreWinner(nsDeclarations, ewDeclarations),
+          nsDeclarations,
+          ewDeclarations,
+        },
+      };
     }
   } else {
     newState.currentPlayer = getNextPlayer(player);
   }
+
+  // Call hook after card is played
+  state.hooks?.onCardPlayed?.({
+    player,
+    card,
+    hand: state.hands[player], // Original hand before playing
+    declarations: declarations.length > 0 ? declarations : undefined,
+    trickComplete,
+    trick: trickData,
+    roundComplete,
+    roundResult: roundResultData,
+  });
 
   return newState;
 }
