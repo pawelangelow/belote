@@ -11,14 +11,7 @@ import {
 import { compareDeclarations } from './declarations';
 import { getPlayerTeam } from './player-utils';
 
-/**
- * Bonus for winning the last trick
- */
 export const LAST_TRICK_BONUS = 10;
-
-/**
- * Bonus for Belote (King and Queen of trump)
- */
 export const BELOTE_BONUS = 20;
 
 /**
@@ -260,6 +253,19 @@ export interface RoundScoreResult {
 }
 
 /**
+ * Parameters for calculateRoundScore
+ */
+export interface CalculateRoundScoreParams {
+  trickPoints: Record<Team, number>;
+  declarationPoints: Record<Team, number>;
+  beloteCount: Record<Team, number>;
+  takerTeam: Team;
+  gameMode: GameMode | null;
+  bidMultiplier?: BidMultiplier;
+  isCapot?: boolean;
+}
+
+/**
  * Calculates exact round scores (no rounding) including contract validation
  * Returns the exact points each team scored in the round
  * For No Trumps mode, scores are doubled
@@ -273,24 +279,24 @@ export interface RoundScoreResult {
  * - If CAPOT (one team won all 8 tricks), special CAPOT scoring applies
  * - INSIDE logic is skipped when isCapot is true
  */
-export function calculateRoundScore(
-  trickPoints: Record<Team, number>,
-  declarationPoints: Record<Team, number>,
-  beloteTeam: Team | null,
-  takerTeam: Team,
-  gameMode: GameMode | null = null,
-  bidMultiplier: BidMultiplier = BidMultiplier.NORMAL,
-  isCapot: boolean = false
-): RoundScoreResult {
+export function calculateRoundScore(params: CalculateRoundScoreParams): RoundScoreResult {
+  const {
+    trickPoints,
+    declarationPoints,
+    beloteCount,
+    takerTeam,
+    gameMode,
+    bidMultiplier = BidMultiplier.NORMAL,
+    isCapot = false,
+  } = params;
   let totalPoints: Record<Team, number> = {
     [Team.NORTH_SOUTH]: trickPoints[0] + declarationPoints[0],
     [Team.EAST_WEST]: trickPoints[1] + declarationPoints[1],
   };
 
-  // Add Belote bonus
-  if (beloteTeam !== null) {
-    totalPoints[beloteTeam] += BELOTE_BONUS;
-  }
+  // Add Belote bonuses (20 points per Belote)
+  totalPoints[Team.NORTH_SOUTH] += beloteCount[Team.NORTH_SOUTH] * BELOTE_BONUS;
+  totalPoints[Team.EAST_WEST] += beloteCount[Team.EAST_WEST] * BELOTE_BONUS;
 
   // Check for hanging (exact tie) BEFORE doubling for No Trumps
   const isHanging = totalPoints[Team.NORTH_SOUTH] === totalPoints[Team.EAST_WEST];

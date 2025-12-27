@@ -221,25 +221,23 @@ async function runPlayingPhase(state: GameState): Promise<GameState> {
 
       // Check if player can announce Belote
       let announceBelote = false;
-      if (currentState.beloteTeam === null) {
-        const canAnnounce = canAnnounceBelote(
-          card,
-          currentState.hands[player],
-          currentState.gameMode,
-          currentState.currentTrick
-        );
+      const canAnnounce = canAnnounceBelote(
+        card,
+        currentState.hands[player],
+        currentState.gameMode,
+        currentState.currentTrick
+      );
 
-        if (canAnnounce) {
-          const { announce } = await inquirer.prompt([
-            {
-              type: 'confirm',
-              name: 'announce',
-              message: 'Announce Belote?',
-              default: true,
-            },
-          ]);
-          announceBelote = announce;
-        }
+      if (canAnnounce) {
+        const { announce } = await inquirer.prompt([
+          {
+            type: 'confirm',
+            name: 'announce',
+            message: 'Announce Belote?',
+            default: true,
+          },
+        ]);
+        announceBelote = announce;
       }
 
       const previousTrickLength = currentState.currentTrick.length;

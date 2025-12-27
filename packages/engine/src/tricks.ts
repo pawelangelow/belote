@@ -10,10 +10,10 @@ import {
 } from './scoring';
 import { getPlayerTeam } from './player-utils';
 
-export function completeTrick(
+export const completeTrick = (
   state: GameState,
   newTrick: Array<{ player: Player; card: any }>
-): GameState {
+): GameState => {
   if (newTrick.length !== 4) {
     return state;
   }
@@ -39,41 +39,43 @@ export function completeTrick(
   };
 
   return newState;
-}
+};
 
-function calculateFinalScore(state: GameState, isCapot: boolean): { roundResult: RoundScoreResult; declarationPoints: Record<Team, number> } {
-  if (state.taker === null) {
+const calculateRoundResult = (state: GameState, isCapot: boolean): RoundScoreResult => {
+  // All players passed - no contract
+  if (state.taker === null || state.gameMode === null) {
     return {
-      roundResult: { scores: { 0: 0, 1: 0 }, isHanging: false, hangingPoints: 0 },
-      declarationPoints: { 0: 0, 1: 0 }
+      scores: { [Team.NORTH_SOUTH]: 0, [Team.EAST_WEST]: 0 },
+      isHanging: false,
+      hangingPoints: 0,
     };
   }
 
+  // Calculate trick points with last trick bonus
   let trickPoints = calculateTrickPoints(state.completedTricks);
-
-  // Add last trick bonus
   if (state.completedTricks.length > 0) {
     const lastTrick = state.completedTricks[state.completedTricks.length - 1];
     trickPoints = addLastTrickBonus(trickPoints, lastTrick);
   }
 
+  // Calculate declaration points from state
   const declarationPoints = calculateDeclarationPoints(state.declarations);
-
-  // For CAPOT scoring, we need to track declarations + Belote separately
-  const declarationAndBelotePoints = { ...declarationPoints };
-  if (state.beloteTeam !== null) {
-    declarationAndBelotePoints[state.beloteTeam] += 20; // BELOTE_BONUS
-  }
 
   const takerTeam = getPlayerTeam(state.taker);
 
-  // Calculate exact round scores (no rounding)
-  const roundResult = calculateRoundScore(trickPoints, declarationPoints, state.beloteTeam, takerTeam, state.gameMode, state.bidMultiplier, isCapot);
+  // Calculate round scores
+  return calculateRoundScore({
+    trickPoints,
+    declarationPoints,
+    beloteCount: state.beloteCount,
+    takerTeam,
+    gameMode: state.gameMode,
+    bidMultiplier: state.bidMultiplier,
+    isCapot,
+  });
+};
 
-  return { roundResult, declarationPoints: declarationAndBelotePoints };
-}
-
-export function completeRound(state: GameState): GameState {
+export const completeRound = (state: GameState): GameState => {
   const newState: GameState = {
     ...state,
     phase: GamePhase.FINISHED,
@@ -81,15 +83,25 @@ export function completeRound(state: GameState): GameState {
 
   // Check for capot (one team won all 8 tricks)
   // Must check this BEFORE calculating scores, as CAPOT takes precedence over INSIDE
-  const team0Tricks = state.completedTricks.filter(t => getPlayerTeam(t.winner) === 0).length;
-  const team1Tricks = state.completedTricks.filter(t => getPlayerTeam(t.winner) === 1).length;
-  const isCapot = team0Tricks === 8 || team1Tricks === 8;
+  const northSouthTricks = state.completedTricks.filter(
+    (t) => getPlayerTeam(t.winner) === Team.NORTH_SOUTH
+  ).length;
+  const eastWestTricks = state.completedTricks.filter(
+    (t) => getPlayerTeam(t.winner) === Team.EAST_WEST
+  ).length;
+  const isCapot = northSouthTricks === 8 || eastWestTricks === 8;
 
-  // Calculate exact round scores (no rounding)
-  const { roundResult, declarationPoints } = calculateFinalScore(newState, isCapot);
+  // Calculate round scores
+  const roundResult = calculateRoundResult(newState, isCapot);
   newState.roundScores = roundResult.scores;
 
-  // Determine taker team for CAPOT scoring
+  // For CAPOT scoring, we need declaration + Belote points separately
+  // (CAPOT uses these for bonus calculations, not trick points)
+  const declarationPoints = calculateDeclarationPoints(state.declarations);
+  const declarationWithBelote: Record<Team, number> = { ...declarationPoints };
+  declarationWithBelote[Team.NORTH_SOUTH] += state.beloteCount[Team.NORTH_SOUTH] * 20; // BELOTE_BONUS
+  declarationWithBelote[Team.EAST_WEST] += state.beloteCount[Team.EAST_WEST] * 20; // BELOTE_BONUS
+
   const takerTeam = state.taker !== null ? getPlayerTeam(state.taker) : null;
 
   // Calculate rounded scores to add to game total
@@ -99,28 +111,41 @@ export function completeRound(state: GameState): GameState {
     state.bidMultiplier,
     roundResult.isHanging,
     isCapot,
-    declarationPoints,
+    declarationWithBelote,
     takerTeam
   );
 
   // Add hanging points from previous games to the winner
-  const hangingBonus: Record<Team, number> = { 0: 0, 1: 0 };
+  const hangingBonus: Record<Team, number> = {
+    [Team.NORTH_SOUTH]: 0,
+    [Team.EAST_WEST]: 0,
+  };
   if (!roundResult.isHanging && state.hangingPoints > 0) {
     // Award hanging points to the team that won this round
-    const winningTeam = gameScoreAddition[0] > gameScoreAddition[1] ? 0 : 1;
-    hangingBonus[winningTeam as Team] = state.hangingPoints;
+    const winningTeam =
+      gameScoreAddition[Team.NORTH_SOUTH] > gameScoreAddition[Team.EAST_WEST]
+        ? Team.NORTH_SOUTH
+        : Team.EAST_WEST;
+    hangingBonus[winningTeam] = state.hangingPoints;
   }
 
   newState.teamScores = {
-    0: state.teamScores[0] + gameScoreAddition[0] + hangingBonus[0],
-    1: state.teamScores[1] + gameScoreAddition[1] + hangingBonus[1],
+    [Team.NORTH_SOUTH]:
+      state.teamScores[Team.NORTH_SOUTH] +
+      gameScoreAddition[Team.NORTH_SOUTH] +
+      hangingBonus[Team.NORTH_SOUTH],
+    [Team.EAST_WEST]:
+      state.teamScores[Team.EAST_WEST] +
+      gameScoreAddition[Team.EAST_WEST] +
+      hangingBonus[Team.EAST_WEST],
   };
 
   // Update hanging points
   if (roundResult.isHanging) {
     // Convert hanging points from round points to game points
     // The hanging points should be half of the total game points added
-    const totalGamePointsAdded = gameScoreAddition[0] + gameScoreAddition[1];
+    const totalGamePointsAdded =
+      gameScoreAddition[Team.NORTH_SOUTH] + gameScoreAddition[Team.EAST_WEST];
     const hangingGamePoints = totalGamePointsAdded / 2;
     newState.hangingPoints = state.hangingPoints + hangingGamePoints;
   } else {
@@ -128,5 +153,4 @@ export function completeRound(state: GameState): GameState {
   }
 
   return newState;
-}
-
+};

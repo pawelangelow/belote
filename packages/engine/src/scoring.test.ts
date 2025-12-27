@@ -319,13 +319,13 @@ describe('scoring', () => {
   describe('calculateRoundScore', () => {
     describe('standard mode (Spades)', () => {
       it('should return exact scores when contract is made', () => {
-        const result = calculateRoundScore(
-          { 0: 82, 1: 80 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.SPADES
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 82, 1: 80 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.SPADES,
+        });
 
         expect(result.scores[0]).toBe(82);
         expect(result.scores[1]).toBe(80);
@@ -334,13 +334,13 @@ describe('scoring', () => {
       });
 
       it('should give all points to defenders when contract fails', () => {
-        const result = calculateRoundScore(
-          { 0: 80, 1: 82 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.SPADES
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 80, 1: 82 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.SPADES,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(162);
@@ -348,14 +348,14 @@ describe('scoring', () => {
       });
 
       it('should handle hanging game (exact tie) with NORMAL bid', () => {
-        const result = calculateRoundScore(
-          { 0: 81, 1: 81 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.SPADES,
-          BidMultiplier.NORMAL
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 81, 1: 81 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.SPADES,
+          bidMultiplier: BidMultiplier.NORMAL,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(81); // Non-bidder gets half
@@ -364,14 +364,14 @@ describe('scoring', () => {
       });
 
       it('should give all points to defenders on tie with COUNTER', () => {
-        const result = calculateRoundScore(
-          { 0: 81, 1: 81 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.SPADES,
-          BidMultiplier.COUNTER
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 81, 1: 81 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.SPADES,
+          bidMultiplier: BidMultiplier.COUNTER,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(162); // Defenders get ALL points
@@ -380,14 +380,14 @@ describe('scoring', () => {
       });
 
       it('should give all points to defenders on tie with RECONTRE', () => {
-        const result = calculateRoundScore(
-          { 0: 81, 1: 81 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.SPADES,
-          BidMultiplier.RECONTRE
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 81, 1: 81 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.SPADES,
+          bidMultiplier: BidMultiplier.RECONTRE,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(162); // Defenders get ALL points
@@ -398,13 +398,13 @@ describe('scoring', () => {
 
     describe('No Trumps mode', () => {
       it('should double scores when contract is made', () => {
-        const result = calculateRoundScore(
-          { 0: 130, 1: 0 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.NO_TRUMPS
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 130, 1: 0 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.NO_TRUMPS,
+        });
 
         expect(result.scores[0]).toBe(260);
         expect(result.scores[1]).toBe(0);
@@ -412,27 +412,27 @@ describe('scoring', () => {
       });
 
       it('should double all points to defenders when contract fails', () => {
-        const result = calculateRoundScore(
-          { 0: 60, 1: 70 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.NO_TRUMPS
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 60, 1: 70 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.NO_TRUMPS,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(260);
       });
 
       it('should handle hanging game with doubling and NORMAL bid', () => {
-        const result = calculateRoundScore(
-          { 0: 65, 1: 65 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.NO_TRUMPS,
-          BidMultiplier.NORMAL
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 65, 1: 65 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.NO_TRUMPS,
+          bidMultiplier: BidMultiplier.NORMAL,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(130); // Half of 260
@@ -441,14 +441,14 @@ describe('scoring', () => {
       });
 
       it('should give all doubled points to defenders on tie with COUNTER', () => {
-        const result = calculateRoundScore(
-          { 0: 65, 1: 65 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.NO_TRUMPS,
-          BidMultiplier.COUNTER
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 65, 1: 65 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.NO_TRUMPS,
+          bidMultiplier: BidMultiplier.COUNTER,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(260); // Defenders get ALL doubled points
@@ -457,14 +457,14 @@ describe('scoring', () => {
       });
 
       it('should give all doubled points to defenders on tie with RECONTRE', () => {
-        const result = calculateRoundScore(
-          { 0: 65, 1: 65 },
-          { 0: 0, 1: 0 },
-          null,
-          0,
-          GameMode.NO_TRUMPS,
-          BidMultiplier.RECONTRE
-        );
+        const result = calculateRoundScore({
+          trickPoints: { 0: 65, 1: 65 },
+          declarationPoints: { 0: 0, 1: 0 },
+          beloteCount: { 0: 0, 1: 0 },
+          takerTeam: 0,
+          gameMode: GameMode.NO_TRUMPS,
+          bidMultiplier: BidMultiplier.RECONTRE,
+        });
 
         expect(result.scores[0]).toBe(0);
         expect(result.scores[1]).toBe(260); // Defenders get ALL doubled points
@@ -840,15 +840,15 @@ describe('scoring', () => {
       const trickPoints = { 0: 152, 1: 0 };
       const declarationPoints = { 0: 0, 1: 0 };
 
-      const result = calculateRoundScore(
+      const result = calculateRoundScore({
         trickPoints,
         declarationPoints,
-        null,
-        0, // Team 0 is taker
-        GameMode.HEARTS,
-        BidMultiplier.NORMAL,
-        true // isCapot
-      );
+        beloteCount: { 0: 0, 1: 0 },
+        takerTeam: 0, // Team 0 is taker
+        gameMode: GameMode.HEARTS,
+        bidMultiplier: BidMultiplier.NORMAL,
+        isCapot: true,
+      });
 
       // CAPOT: taker made contract, normal scoring applies
       expect(result.scores[0]).toBe(152);
@@ -860,17 +860,17 @@ describe('scoring', () => {
       // Defenders (team 0) win all tricks, taker (team 1) has declarations
       const trickPoints = { 0: 152, 1: 0 };
       const declarationPoints = { 0: 0, 1: 20 };
-      const beloteTeam = 1;
+      const beloteCount = { 0: 0, 1: 1 }; // Team 1 has 1 Belote
 
-      const result = calculateRoundScore(
+      const result = calculateRoundScore({
         trickPoints,
         declarationPoints,
-        beloteTeam,
-        1, // Team 1 is taker
-        GameMode.HEARTS,
-        BidMultiplier.NORMAL,
-        true // isCapot
-      );
+        beloteCount,
+        takerTeam: 1, // Team 1 is taker
+        gameMode: GameMode.HEARTS,
+        bidMultiplier: BidMultiplier.NORMAL,
+        isCapot: true,
+      });
 
       // CAPOT takes precedence over INSIDE
       // Team 0 gets trick points, Team 1 gets declarations + Belote
@@ -883,17 +883,17 @@ describe('scoring', () => {
       // Defenders (team 0) win all tricks in ALL_TRUMPS
       const trickPoints = { 0: 248, 1: 0 };
       const declarationPoints = { 0: 0, 1: 20 };
-      const beloteTeam = 1;
+      const beloteCount = { 0: 0, 1: 1 }; // Team 1 has 1 Belote
 
-      const result = calculateRoundScore(
+      const result = calculateRoundScore({
         trickPoints,
         declarationPoints,
-        beloteTeam,
-        1, // Team 1 is taker
-        GameMode.ALL_TRUMPS,
-        BidMultiplier.NORMAL,
-        true // isCapot
-      );
+        beloteCount,
+        takerTeam: 1, // Team 1 is taker
+        gameMode: GameMode.ALL_TRUMPS,
+        bidMultiplier: BidMultiplier.NORMAL,
+        isCapot: true,
+      });
 
       // CAPOT: Team 0 gets tricks, Team 1 gets declarations
       expect(result.scores[0]).toBe(248);
@@ -905,37 +905,61 @@ describe('scoring', () => {
       // This is the key test: CAPOT takes precedence over INSIDE
       const trickPoints = { 0: 152, 1: 0 };
       const declarationPoints = { 0: 0, 1: 20 };
-      const beloteTeam = 1;
+      const beloteCount = { 0: 0, 1: 1 }; // Team 1 has 1 Belote
 
       // Without isCapot=true, this would be INSIDE (all points to team 0)
-      const resultWithoutCapot = calculateRoundScore(
+      const resultWithoutCapot = calculateRoundScore({
         trickPoints,
         declarationPoints,
-        beloteTeam,
-        1, // Team 1 is taker (failed contract)
-        GameMode.HEARTS,
-        BidMultiplier.NORMAL,
-        false // NOT capot
-      );
+        beloteCount,
+        takerTeam: 1, // Team 1 is taker (failed contract)
+        gameMode: GameMode.HEARTS,
+        bidMultiplier: BidMultiplier.NORMAL,
+        isCapot: false, // NOT capot
+      });
 
       // INSIDE: all points go to defenders
       expect(resultWithoutCapot.scores[0]).toBe(192); // 152 + 20 + 20
       expect(resultWithoutCapot.scores[1]).toBe(0);
 
       // With isCapot=true, CAPOT scoring applies
-      const resultWithCapot = calculateRoundScore(
+      const resultWithCapot = calculateRoundScore({
         trickPoints,
         declarationPoints,
-        beloteTeam,
-        1, // Team 1 is taker
-        GameMode.HEARTS,
-        BidMultiplier.NORMAL,
-        true // isCapot
-      );
+        beloteCount,
+        takerTeam: 1, // Team 1 is taker
+        gameMode: GameMode.HEARTS,
+        bidMultiplier: BidMultiplier.NORMAL,
+        isCapot: true,
+      });
 
       // CAPOT: each team keeps their points
       expect(resultWithCapot.scores[0]).toBe(152);
       expect(resultWithCapot.scores[1]).toBe(40);
+    });
+
+    it('should handle multiple Belotes in ALL_TRUMPS mode', () => {
+      // In ALL_TRUMPS, both teams can announce multiple Belotes (one per suit)
+      const trickPoints = { 0: 130, 1: 128 };
+      const declarationPoints = { 0: 20, 1: 0 };
+      const beloteCount = { 0: 2, 1: 1 }; // Team 0 has 2 Belotes, Team 1 has 1
+
+      const result = calculateRoundScore({
+        trickPoints,
+        declarationPoints,
+        beloteCount,
+        takerTeam: 0,
+        gameMode: GameMode.ALL_TRUMPS,
+        bidMultiplier: BidMultiplier.NORMAL,
+        isCapot: false,
+      });
+
+      // Team 0: 130 (tricks) + 20 (declarations) + 40 (2 Belotes) = 190
+      // Team 1: 128 (tricks) + 0 (declarations) + 20 (1 Belote) = 148
+      // Team 0 made contract (190 > 129), so normal scoring
+      expect(result.scores[0]).toBe(190);
+      expect(result.scores[1]).toBe(148);
+      expect(result.isHanging).toBe(false);
     });
 
     it('should apply CAPOT game points correctly - defenders win', () => {

@@ -57,7 +57,10 @@ export function createGame(
       [Player.NORTH]: [],
       [Player.EAST]: [],
     },
-    beloteTeam: null,
+    beloteCount: {
+      [Team.NORTH_SOUTH]: 0,
+      [Team.EAST_WEST]: 0,
+    },
     currentTrick: [],
     completedTricks: [],
     teamScores: {
@@ -209,13 +212,8 @@ export function playCard(
   const newTrick = [...state.currentTrick, { player, card }];
 
   // Handle Belote announcement
-  let beloteTeam = state.beloteTeam;
+  let beloteCount = state.beloteCount;
   if (announceBelote) {
-    // Check if Belote has already been announced
-    if (beloteTeam !== null) {
-      throw new Error('Belote has already been announced this round');
-    }
-
     // Validate the announcement using the extracted function
     if (state.gameMode !== null) {
       const validation = validateBeloteAnnouncement(card, hand, state.gameMode, state.currentTrick);
@@ -224,8 +222,12 @@ export function playCard(
       }
     }
 
-    // Valid Belote announcement
-    beloteTeam = getPlayerTeam(player);
+    // Valid Belote announcement - increment count for this team
+    const team = getPlayerTeam(player);
+    beloteCount = {
+      ...state.beloteCount,
+      [team]: state.beloteCount[team] + 1,
+    };
   }
 
   let newState: GameState = {
@@ -235,7 +237,7 @@ export function playCard(
       [player]: newHand,
     },
     currentTrick: newTrick,
-    beloteTeam,
+    beloteCount,
     // Update declarations if provided
     declarations:
       declarations.length > 0
@@ -289,7 +291,7 @@ export function playCard(
           [Team.NORTH_SOUTH]: 0, // TODO: Calculate from declarations
           [Team.EAST_WEST]: 0,
         },
-        beloteTeam: newState.beloteTeam,
+        beloteCount: newState.beloteCount,
         roundScores: newState.roundScores,
         gameScores: newState.teamScores,
         declarationCompetition: {

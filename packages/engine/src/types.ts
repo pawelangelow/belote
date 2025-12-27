@@ -171,7 +171,7 @@ export type GameState = {
 
   // Declarations
   declarations: Record<Player, Declaration[]>;
-  beloteTeam: Team | null; // Team that announced Belote (King + Queen of trump)
+  beloteCount: Record<Team, number>; // Count of Belote announcements per team (0-4 in ALL_TRUMPS)
 
   // Playing
   currentTrick: Array<{ player: Player; card: Card }>;
@@ -311,7 +311,7 @@ export interface CardPlayedParams {
   roundResult?: {
     trickPoints: Record<Team, number>;
     declarationPoints: Record<Team, number>;
-    beloteTeam: Team | null;
+    beloteCount: Record<Team, number>;
     roundScores: Record<Team, number>;
     gameScores: Record<Team, number>;
     declarationCompetition: {

@@ -64,6 +64,7 @@ export {
   determineSequenceWinner,
   determineCarreWinner,
   type RoundScoreResult,
+  type CalculateRoundScoreParams,
 } from './scoring';
 
 // Tricks

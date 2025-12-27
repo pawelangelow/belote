@@ -219,10 +219,15 @@ export class FileLogger implements GameHooks {
     }
 
     // Log Belote announcements
-    if (roundResult.beloteTeam !== null) {
+    const totalBelotes = roundResult.beloteCount[Team.NORTH_SOUTH] + roundResult.beloteCount[Team.EAST_WEST];
+    if (totalBelotes > 0) {
       this.logs.push('Belote Announcements:');
-      const teamName = roundResult.beloteTeam === Team.NORTH_SOUTH ? 'Team North-South' : 'Team East-West';
-      this.logs.push(`  ${teamName}: Belote (20pts)`);
+      if (roundResult.beloteCount[Team.NORTH_SOUTH] > 0) {
+        this.logs.push(`  Team North-South: ${roundResult.beloteCount[Team.NORTH_SOUTH]} Belote(s) (${roundResult.beloteCount[Team.NORTH_SOUTH] * 20}pts)`);
+      }
+      if (roundResult.beloteCount[Team.EAST_WEST] > 0) {
+        this.logs.push(`  Team East-West: ${roundResult.beloteCount[Team.EAST_WEST]} Belote(s) (${roundResult.beloteCount[Team.EAST_WEST] * 20}pts)`);
+      }
       this.logs.push('');
     }
 

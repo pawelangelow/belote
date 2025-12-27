@@ -264,10 +264,10 @@ function calculateRoundBreakdown(state: GameState): RoundBreakdown {
   const declarationPoints = calculateDeclarationPoints(state.declarations);
 
   // Calculate Belote points
-  const belotePoints: Record<Team, number> = { [Team.NORTH_SOUTH]: 0, [Team.EAST_WEST]: 0 };
-  if (state.beloteTeam !== null) {
-    belotePoints[state.beloteTeam] = BELOTE_BONUS;
-  }
+  const belotePoints: Record<Team, number> = {
+    [Team.NORTH_SOUTH]: state.beloteCount[Team.NORTH_SOUTH] * BELOTE_BONUS,
+    [Team.EAST_WEST]: state.beloteCount[Team.EAST_WEST] * BELOTE_BONUS,
+  };
 
   // Calculate total before "inside" logic
   const totalBeforeInside: Record<Team, number> = {
@@ -378,7 +378,8 @@ function displayDeclarationsSummary(state: GameState): void {
     }
   }
 
-  if (!hasDeclarations && !state.beloteTeam) {
+  const hasBelote = state.beloteCount[Team.NORTH_SOUTH] > 0 || state.beloteCount[Team.EAST_WEST] > 0;
+  if (!hasDeclarations && !hasBelote) {
     return; // No declarations at all
   }
 
@@ -405,7 +406,7 @@ function displayDeclarationsSummary(state: GameState): void {
   const declarationPoints = calculateDeclarationPoints(state.declarations);
 
   // Display Team North-South declarations
-  if (team0Declarations.length > 0 || (state.beloteTeam === Team.NORTH_SOUTH)) {
+  if (team0Declarations.length > 0 || state.beloteCount[Team.NORTH_SOUTH] > 0) {
     console.log(chalk.cyan(`\n  Team ${TEAM_NAMES[Team.NORTH_SOUTH]}:`));
 
     // Show sequences and carrés
@@ -416,14 +417,16 @@ function displayDeclarationsSummary(state: GameState): void {
       console.log(`    ${status} ${getPlayerNameWithColor(player)}: ${decl.type} (${decl.points}pts) - ${cards}`);
     }
 
-    // Show Belote
-    if (state.beloteTeam === Team.NORTH_SOUTH) {
-      console.log(`    ${chalk.green('✓')} Belote (20pts)`);
+    // Show Belote(s)
+    if (state.beloteCount[Team.NORTH_SOUTH] > 0) {
+      const count = state.beloteCount[Team.NORTH_SOUTH];
+      const points = count * 20;
+      console.log(`    ${chalk.green('✓')} ${count} Belote${count > 1 ? 's' : ''} (${points}pts)`);
     }
   }
 
   // Display Team East-West declarations
-  if (team1Declarations.length > 0 || (state.beloteTeam === Team.EAST_WEST)) {
+  if (team1Declarations.length > 0 || state.beloteCount[Team.EAST_WEST] > 0) {
     console.log(chalk.magenta(`\n  Team ${TEAM_NAMES[Team.EAST_WEST]}:`));
 
     // Show sequences and carrés
@@ -434,9 +437,11 @@ function displayDeclarationsSummary(state: GameState): void {
       console.log(`    ${status} ${getPlayerNameWithColor(player)}: ${decl.type} (${decl.points}pts) - ${cards}`);
     }
 
-    // Show Belote
-    if (state.beloteTeam === Team.EAST_WEST) {
-      console.log(`    ${chalk.green('✓')} Belote (20pts)`);
+    // Show Belote(s)
+    if (state.beloteCount[Team.EAST_WEST] > 0) {
+      const count = state.beloteCount[Team.EAST_WEST];
+      const points = count * 20;
+      console.log(`    ${chalk.green('✓')} ${count} Belote${count > 1 ? 's' : ''} (${points}pts)`);
     }
   }
 
@@ -448,13 +453,16 @@ function displayDeclarationsSummary(state: GameState): void {
   if (declarationPoints[Team.EAST_WEST] > 0) {
     console.log(chalk.magenta(`    Team ${TEAM_NAMES[Team.EAST_WEST]}: ${declarationPoints[Team.EAST_WEST]} points from declarations`));
   }
-  if (state.beloteTeam === Team.NORTH_SOUTH) {
-    console.log(chalk.cyan(`    Team ${TEAM_NAMES[Team.NORTH_SOUTH]}: 20 points from Belote`));
+  if (state.beloteCount[Team.NORTH_SOUTH] > 0) {
+    const points = state.beloteCount[Team.NORTH_SOUTH] * 20;
+    console.log(chalk.cyan(`    Team ${TEAM_NAMES[Team.NORTH_SOUTH]}: ${points} points from ${state.beloteCount[Team.NORTH_SOUTH]} Belote(s)`));
   }
-  if (state.beloteTeam === Team.EAST_WEST) {
-    console.log(chalk.magenta(`    Team ${TEAM_NAMES[Team.EAST_WEST]}: 20 points from Belote`));
+  if (state.beloteCount[Team.EAST_WEST] > 0) {
+    const points = state.beloteCount[Team.EAST_WEST] * 20;
+    console.log(chalk.magenta(`    Team ${TEAM_NAMES[Team.EAST_WEST]}: ${points} points from ${state.beloteCount[Team.EAST_WEST]} Belote(s)`));
   }
-  if (declarationPoints[Team.NORTH_SOUTH] === 0 && declarationPoints[Team.EAST_WEST] === 0 && state.beloteTeam === null) {
+  const hasBeloteAny = state.beloteCount[Team.NORTH_SOUTH] > 0 || state.beloteCount[Team.EAST_WEST] > 0;
+  if (declarationPoints[Team.NORTH_SOUTH] === 0 && declarationPoints[Team.EAST_WEST] === 0 && !hasBeloteAny) {
     console.log(chalk.gray(`    None`));
   }
 
