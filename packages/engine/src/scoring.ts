@@ -65,7 +65,7 @@ export function addLastTrickBonus(
  * - Same type → compare by highest card
  * - Tie → all dismissed
  */
-function determineSequenceWinner(
+export function determineSequenceWinner(
   team0Declarations: Declaration[],
   team1Declarations: Declaration[]
 ): Team | null {
@@ -113,7 +113,7 @@ function determineSequenceWinner(
  * Determines which team wins for Carré
  * Returns the winning team or null if no Carré
  */
-function determineCarreWinner(
+export function determineCarreWinner(
   team0Declarations: Declaration[],
   team1Declarations: Declaration[]
 ): Team | null {

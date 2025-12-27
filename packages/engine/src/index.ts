@@ -59,6 +59,8 @@ export {
   calculateGameScoreAddition,
   addLastTrickBonus,
   checkGameWinner,
+  determineSequenceWinner,
+  determineCarreWinner,
   type RoundScoreResult,
 } from './scoring';
 

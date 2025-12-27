@@ -7,7 +7,11 @@ import {
   BidAction,
   BidActionType,
   Declaration,
+  DeclarationType,
+  Team,
   formatCard,
+  determineSequenceWinner,
+  determineCarreWinner,
 } from '@belote/engine';
 import { getPlayerName } from './display';
 
@@ -100,6 +104,121 @@ export class GameLogger {
   logRoundResult(state: GameState): void {
     this.logs.push('━━━ ROUND RESULT ━━━');
     this.logs.push('');
+
+    // Log all declarations
+    const hasDeclarations =
+      state.declarations[Player.NORTH].length > 0 ||
+      state.declarations[Player.SOUTH].length > 0 ||
+      state.declarations[Player.EAST].length > 0 ||
+      state.declarations[Player.WEST].length > 0;
+
+    if (hasDeclarations) {
+      this.logs.push('Declarations:');
+
+      // Group declarations by team
+      const nsDeclarations = [
+        ...state.declarations[Player.NORTH],
+        ...state.declarations[Player.SOUTH],
+      ];
+      const ewDeclarations = [
+        ...state.declarations[Player.EAST],
+        ...state.declarations[Player.WEST],
+      ];
+
+      // Determine winners for sequences and carrés using engine functions
+      const sequenceWinner = determineSequenceWinner(nsDeclarations, ewDeclarations);
+      const carreWinner = determineCarreWinner(nsDeclarations, ewDeclarations);
+
+      // Team North-South
+      if (nsDeclarations.length > 0) {
+        this.logs.push('  Team North-South:');
+        if (state.declarations[Player.NORTH].length > 0) {
+          state.declarations[Player.NORTH].forEach((decl) => {
+            const cardsStr = decl.cards.map(formatCard).join(' ');
+            this.logs.push(`    North: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
+          });
+        }
+        if (state.declarations[Player.SOUTH].length > 0) {
+          state.declarations[Player.SOUTH].forEach((decl) => {
+            const cardsStr = decl.cards.map(formatCard).join(' ');
+            this.logs.push(`    South: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
+          });
+        }
+      }
+
+      // Team East-West
+      if (ewDeclarations.length > 0) {
+        this.logs.push('  Team East-West:');
+        if (state.declarations[Player.EAST].length > 0) {
+          state.declarations[Player.EAST].forEach((decl) => {
+            const cardsStr = decl.cards.map(formatCard).join(' ');
+            this.logs.push(`    East: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
+          });
+        }
+        if (state.declarations[Player.WEST].length > 0) {
+          state.declarations[Player.WEST].forEach((decl) => {
+            const cardsStr = decl.cards.map(formatCard).join(' ');
+            this.logs.push(`    West: ${decl.type} (${decl.points}pts) - [${cardsStr}]`);
+          });
+        }
+      }
+
+      this.logs.push('');
+
+      // Show competition results (only if BOTH teams have declarations in that category)
+      const nsHasSequences = nsDeclarations.some(
+        (d) =>
+          d.type === DeclarationType.TIERCE ||
+          d.type === DeclarationType.QUARTE ||
+          d.type === DeclarationType.QUINTE
+      );
+      const ewHasSequences = ewDeclarations.some(
+        (d) =>
+          d.type === DeclarationType.TIERCE ||
+          d.type === DeclarationType.QUARTE ||
+          d.type === DeclarationType.QUINTE
+      );
+
+      const nsHasCarres = nsDeclarations.some((d) => d.type === DeclarationType.CARRE);
+      const ewHasCarres = ewDeclarations.some((d) => d.type === DeclarationType.CARRE);
+
+      // Only show competition if both teams have declarations in at least one category
+      const hasSequenceCompetition = nsHasSequences && ewHasSequences;
+      const hasCarreCompetition = nsHasCarres && ewHasCarres;
+
+      if (hasSequenceCompetition || hasCarreCompetition) {
+        this.logs.push('Declaration Competition:');
+
+        if (hasSequenceCompetition) {
+          if (sequenceWinner === null) {
+            this.logs.push('  Sequences: TIE - All sequences dismissed');
+          } else {
+            const winnerName = sequenceWinner === Team.NORTH_SOUTH ? 'Team North-South' : 'Team East-West';
+            this.logs.push(`  Sequences: ${winnerName} wins`);
+          }
+        }
+
+        if (hasCarreCompetition) {
+          if (carreWinner === null) {
+            this.logs.push('  Carrés: TIE - All carrés dismissed');
+          } else {
+            const winnerName = carreWinner === Team.NORTH_SOUTH ? 'Team North-South' : 'Team East-West';
+            this.logs.push(`  Carrés: ${winnerName} wins`);
+          }
+        }
+
+        this.logs.push('');
+      }
+    }
+
+    // Log Belote announcements
+    if (state.beloteTeam !== null) {
+      this.logs.push('Belote Announcements:');
+      const teamName = state.beloteTeam === 0 ? 'Team North-South' : 'Team East-West';
+      this.logs.push(`  ${teamName}: Belote (20pts)`);
+      this.logs.push('');
+    }
+
     this.logs.push(`Round Scores:`);
     this.logs.push(`  Team North-South: ${state.roundScores[0]} points`);
     this.logs.push(`  Team East-West: ${state.roundScores[1]} points`);
