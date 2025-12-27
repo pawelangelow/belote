@@ -19,7 +19,13 @@ import {
 } from './declarations';
 import { completeTrick, completeRound } from './tricks';
 import { getPlayerAfterDealer, getNextPlayer, getPlayerTeam } from './player-utils';
-import { determineSequenceWinner, determineCarreWinner } from './scoring';
+import {
+  determineSequenceWinner,
+  determineCarreWinner,
+  calculateTrickPoints,
+  calculateDeclarationPoints,
+  addLastTrickBonus,
+} from './scoring';
 
 /**
  * Creates a new game state
@@ -282,15 +288,19 @@ export function playCard(
         ...newState.declarations[Player.WEST],
       ];
 
+      // Calculate trick points with last trick bonus
+      let trickPoints = calculateTrickPoints(newState.completedTricks);
+      if (newState.completedTricks.length > 0) {
+        const lastTrick = newState.completedTricks[newState.completedTricks.length - 1];
+        trickPoints = addLastTrickBonus(trickPoints, lastTrick);
+      }
+
+      // Calculate declaration points
+      const declarationPoints = calculateDeclarationPoints(newState.declarations);
+
       roundResultData = {
-        trickPoints: {
-          [Team.NORTH_SOUTH]: 0, // TODO: Calculate from tricks
-          [Team.EAST_WEST]: 0,
-        },
-        declarationPoints: {
-          [Team.NORTH_SOUTH]: 0, // TODO: Calculate from declarations
-          [Team.EAST_WEST]: 0,
-        },
+        trickPoints,
+        declarationPoints,
         beloteCount: newState.beloteCount,
         roundScores: newState.roundScores,
         gameScores: newState.teamScores,

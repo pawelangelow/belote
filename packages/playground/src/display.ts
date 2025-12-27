@@ -176,11 +176,6 @@ export function displayRoundResult(state: GameState): void {
   // Import the functions we need
   const {
     calculateGameScoreAddition,
-    calculateDeclarationPoints,
-    calculateTrickPoints,
-    addLastTrickBonus,
-    BELOTE_BONUS,
-    GameMode,
   } = require('@belote/engine');
 
   // Calculate the breakdown
@@ -269,11 +264,24 @@ function calculateRoundBreakdown(state: GameState): RoundBreakdown {
     [Team.EAST_WEST]: state.beloteCount[Team.EAST_WEST] * BELOTE_BONUS,
   };
 
-  // Calculate total before "inside" logic
-  const totalBeforeInside: Record<Team, number> = {
+  // Calculate total before "inside" logic and before doubling
+  let totalBeforeInside: Record<Team, number> = {
     [Team.NORTH_SOUTH]: trickPoints[Team.NORTH_SOUTH] + declarationPoints[Team.NORTH_SOUTH] + belotePoints[Team.NORTH_SOUTH],
     [Team.EAST_WEST]: trickPoints[Team.EAST_WEST] + declarationPoints[Team.EAST_WEST] + belotePoints[Team.EAST_WEST],
   };
+
+  // Apply NO_TRUMPS doubling to all components for display
+  // This matches what the scoring engine does
+  if (state.gameMode === GameMode.NO_TRUMPS) {
+    trickPoints = {
+      [Team.NORTH_SOUTH]: trickPoints[Team.NORTH_SOUTH] * 2,
+      [Team.EAST_WEST]: trickPoints[Team.EAST_WEST] * 2,
+    };
+    totalBeforeInside = {
+      [Team.NORTH_SOUTH]: totalBeforeInside[Team.NORTH_SOUTH] * 2,
+      [Team.EAST_WEST]: totalBeforeInside[Team.EAST_WEST] * 2,
+    };
+  }
 
   // Check for hanging (exact tie)
   const isHanging = totalBeforeInside[Team.NORTH_SOUTH] === totalBeforeInside[Team.EAST_WEST];
@@ -366,7 +374,7 @@ function displayPointsBreakdown(breakdown: RoundBreakdown): void {
 }
 
 function displayDeclarationsSummary(state: GameState): void {
-  const { calculateDeclarationPoints, DeclarationType } = require('@belote/engine');
+  const { calculateDeclarationPoints } = require('@belote/engine');
 
   // Check if there are any declarations
   let hasDeclarations = false;
