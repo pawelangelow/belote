@@ -519,3 +519,59 @@ export function checkGameWinner(
   if (teamScores[1] >= winningScore) return Team.EAST_WEST;
   return null;
 }
+
+/**
+ * Parameters for checking if a match can end
+ */
+export interface CheckMatchWinnerParams {
+  /** Current team scores */
+  teamScores: Record<Team, number>;
+  /** Whether the last round was a capot (one team took all tricks) */
+  lastRoundWasCapot: boolean;
+  /** Whether the last round was hanging (tie/draw) */
+  lastRoundWasHanging: boolean;
+  /** Score needed to win (default: 151) */
+  targetScore?: number;
+}
+
+/**
+ * Checks if a match can end based on score and last round type
+ *
+ * A match ends when a team reaches the target score (typically 151 points),
+ * BUT the match cannot end if the last round was:
+ * - A capot game (one team took all tricks)
+ * - A hanging game (tie/draw)
+ *
+ * In these cases, play continues even if a team has reached the target score.
+ *
+ * If both teams are above the target score, the team with higher points wins.
+ *
+ * @param params - Match winner check parameters
+ * @returns Winning team or null if match should continue
+ */
+export function checkMatchWinner(params: CheckMatchWinnerParams): Team | null {
+  const {
+    teamScores,
+    lastRoundWasCapot,
+    lastRoundWasHanging,
+    targetScore = 151,
+  } = params;
+
+  // Cannot end match on capot or hanging round
+  if (lastRoundWasCapot || lastRoundWasHanging) {
+    return null;
+  }
+
+  // Check if any team reached target score
+  const northSouthScore = teamScores[Team.NORTH_SOUTH];
+  const eastWestScore = teamScores[Team.EAST_WEST];
+
+  if (northSouthScore >= targetScore && eastWestScore >= targetScore) {
+    // Both teams reached target - highest wins
+    return northSouthScore > eastWestScore ? Team.NORTH_SOUTH : Team.EAST_WEST;
+  }
+  if (northSouthScore >= targetScore) return Team.NORTH_SOUTH;
+  if (eastWestScore >= targetScore) return Team.EAST_WEST;
+
+  return null;
+}

@@ -4,7 +4,7 @@ import { Player } from '@belote/engine';
 
 describe('match', () => {
   describe('runGame', () => {
-    it('should run a complete game with 4 bots', () => {
+    it('should run a complete match with 4 bots', () => {
       const bots: [RandomBot, RandomBot, RandomBot, RandomBot] = [
         new RandomBot('Bot 1'),
         new RandomBot('Bot 2'),
@@ -12,19 +12,16 @@ describe('match', () => {
         new RandomBot('Bot 4'),
       ];
 
-      const result = runGame(bots, Player.SOUTH, 501);
+      const result = runGame(bots, Player.SOUTH, 151);
 
       expect(result.winner).toBeGreaterThanOrEqual(0);
       expect(result.winner).toBeLessThanOrEqual(1);
       expect(result.scores[0]).toBeGreaterThanOrEqual(0);
       expect(result.scores[1]).toBeGreaterThanOrEqual(0);
       expect(result.rounds).toBeGreaterThan(0);
-      
-      // One team should have won
-      expect(
-        result.scores[result.winner] >= 501 || 
-        result.scores[result.winner] > result.scores[1 - result.winner]
-      ).toBe(true);
+
+      // Winner should have reached target score
+      expect(result.scores[result.winner]).toBeGreaterThanOrEqual(151);
     });
 
     it('should throw error if not exactly 4 bots', () => {
@@ -41,11 +38,11 @@ describe('match', () => {
         new RandomBot('Bot 4'),
       ];
 
-      // Run games with different dealers
-      const resultSouth = runGame(bots, Player.SOUTH, 501);
-      const resultWest = runGame(bots, Player.WEST, 501);
-      const resultNorth = runGame(bots, Player.NORTH, 501);
-      const resultEast = runGame(bots, Player.EAST, 501);
+      // Run matches with different dealers
+      const resultSouth = runGame(bots, Player.SOUTH, 151);
+      const resultWest = runGame(bots, Player.WEST, 151);
+      const resultNorth = runGame(bots, Player.NORTH, 151);
+      const resultEast = runGame(bots, Player.EAST, 151);
 
       // All should complete successfully
       expect(resultSouth.winner).toBeGreaterThanOrEqual(0);
@@ -56,7 +53,7 @@ describe('match', () => {
   });
 
   describe('runMatch', () => {
-    it('should run a match with multiple games', () => {
+    it('should run a tournament with multiple matches', () => {
       const bots: [RandomBot, RandomBot, RandomBot, RandomBot] = [
         new RandomBot('Bot 1'),
         new RandomBot('Bot 2'),
@@ -64,7 +61,7 @@ describe('match', () => {
         new RandomBot('Bot 4'),
       ];
 
-      const result = runMatch(bots, 3, 501);
+      const result = runMatch(bots, 3, 151);
 
       expect(result.games).toHaveLength(3);
       expect(result.winner).toBeGreaterThanOrEqual(0);
@@ -74,7 +71,7 @@ describe('match', () => {
       expect(result.totalPoints[1]).toBeGreaterThan(0);
     });
 
-    it('should determine winner based on games won', () => {
+    it('should determine winner based on matches won', () => {
       const bots: [RandomBot, RandomBot, RandomBot, RandomBot] = [
         new RandomBot('Bot 1'),
         new RandomBot('Bot 2'),
@@ -82,9 +79,9 @@ describe('match', () => {
         new RandomBot('Bot 4'),
       ];
 
-      const result = runMatch(bots, 5, 501);
+      const result = runMatch(bots, 5, 151);
 
-      // Winner should be the team with more games won
+      // Winner should be the team with more matches won
       if (result.gamesWon[0] > result.gamesWon[1]) {
         expect(result.winner).toBe(0);
       } else {
@@ -92,7 +89,7 @@ describe('match', () => {
       }
     });
 
-    it('should run single game match', () => {
+    it('should run single match tournament', () => {
       const bots: [RandomBot, RandomBot, RandomBot, RandomBot] = [
         new RandomBot('Bot 1'),
         new RandomBot('Bot 2'),
@@ -100,7 +97,7 @@ describe('match', () => {
         new RandomBot('Bot 4'),
       ];
 
-      const result = runMatch(bots, 1, 501);
+      const result = runMatch(bots, 1, 151);
 
       expect(result.games).toHaveLength(1);
       expect(result.gamesWon[result.winner]).toBe(1);

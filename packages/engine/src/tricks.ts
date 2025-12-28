@@ -152,5 +152,9 @@ export const completeRound = (state: GameState): GameState => {
     newState.hangingPoints = 0; // Clear hanging points after awarding them
   }
 
+  // Track last round type for match-ending logic
+  newState.lastRoundWasCapot = isCapot;
+  newState.lastRoundWasHanging = roundResult.isHanging;
+
   return newState;
 };

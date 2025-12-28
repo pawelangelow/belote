@@ -61,10 +61,12 @@ export {
   calculateGameScoreAddition,
   addLastTrickBonus,
   checkGameWinner,
+  checkMatchWinner,
   determineSequenceWinner,
   determineCarreWinner,
   type RoundScoreResult,
   type CalculateRoundScoreParams,
+  type CheckMatchWinnerParams,
 } from './scoring';
 
 // Tricks

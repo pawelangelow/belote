@@ -5,6 +5,7 @@ import {
   calculateDeclarationPoints,
   addLastTrickBonus,
   checkGameWinner,
+  checkMatchWinner,
 } from './scoring';
 import {
   GameMode,
@@ -15,6 +16,7 @@ import {
   Card,
   Suit,
   Rank,
+  Team,
 } from './types';
 
 describe('scoring', () => {
@@ -983,6 +985,163 @@ describe('scoring', () => {
       // Loser gets: 0
       expect(gamePoints[0]).toBe(39); // 35 + 4
       expect(gamePoints[1]).toBe(0);
+    });
+  });
+
+  describe('checkMatchWinner', () => {
+    describe('normal match ending', () => {
+      it('should return North-South as winner when they reach target score', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 151, [Team.EAST_WEST]: 100 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBe(Team.NORTH_SOUTH);
+      });
+
+      it('should return East-West as winner when they reach target score', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 100, [Team.EAST_WEST]: 151 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBe(Team.EAST_WEST);
+      });
+
+      it('should return null when neither team reached target score', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 140, [Team.EAST_WEST]: 130 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBeNull();
+      });
+
+      it('should use default target score of 151', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 151, [Team.EAST_WEST]: 100 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+        });
+
+        expect(result).toBe(Team.NORTH_SOUTH);
+      });
+    });
+
+    describe('both teams above target score', () => {
+      it('should return team with higher score when both are above target', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 180, [Team.EAST_WEST]: 160 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBe(Team.NORTH_SOUTH);
+      });
+
+      it('should return East-West when they have higher score and both above target', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 160, [Team.EAST_WEST]: 180 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBe(Team.EAST_WEST);
+      });
+
+      it('should handle exact tie when both above target (East-West wins on tie)', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 170, [Team.EAST_WEST]: 170 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        // When tied, East-West wins (based on > comparison favoring second team)
+        expect(result).toBe(Team.EAST_WEST);
+      });
+    });
+
+    describe('capot round blocking', () => {
+      it('should return null when last round was capot, even if team reached target', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 200, [Team.EAST_WEST]: 50 },
+          lastRoundWasCapot: true,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBeNull();
+      });
+
+      it('should return null when last round was capot and both teams above target', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 180, [Team.EAST_WEST]: 160 },
+          lastRoundWasCapot: true,
+          lastRoundWasHanging: false,
+          targetScore: 151,
+        });
+
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('hanging round blocking', () => {
+      it('should return null when last round was hanging, even if team reached target', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 200, [Team.EAST_WEST]: 50 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: true,
+          targetScore: 151,
+        });
+
+        expect(result).toBeNull();
+      });
+
+      it('should return null when last round was hanging and both teams above target', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 180, [Team.EAST_WEST]: 160 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: true,
+          targetScore: 151,
+        });
+
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('both capot and hanging', () => {
+      it('should return null when both flags are true', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 200, [Team.EAST_WEST]: 50 },
+          lastRoundWasCapot: true,
+          lastRoundWasHanging: true,
+          targetScore: 151,
+        });
+
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('custom target scores', () => {
+      it('should work with custom target score of 500', () => {
+        const result = checkMatchWinner({
+          teamScores: { [Team.NORTH_SOUTH]: 500, [Team.EAST_WEST]: 400 },
+          lastRoundWasCapot: false,
+          lastRoundWasHanging: false,
+          targetScore: 500,
+        });
+
+        expect(result).toBe(Team.NORTH_SOUTH);
+      });
     });
   });
 });

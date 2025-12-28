@@ -79,6 +79,8 @@ export function createGame(
       [Team.EAST_WEST]: 0,
     },
     hangingPoints: 0,
+    lastRoundWasCapot: false,
+    lastRoundWasHanging: false,
     hooks: options?.hooks,
   };
 }

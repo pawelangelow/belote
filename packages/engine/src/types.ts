@@ -181,6 +181,8 @@ export type GameState = {
   teamScores: Record<Team, number>;
   roundScores: Record<Team, number>;
   hangingPoints: number; // Points from hanging (tie) games, awarded to next winner
+  lastRoundWasCapot: boolean; // True if the last completed round was a capot
+  lastRoundWasHanging: boolean; // True if the last completed round was hanging
 
   // Hooks (optional)
   hooks?: GameHooks;
