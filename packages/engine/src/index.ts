@@ -79,3 +79,6 @@ export {
   isGameOver,
   getGameWinner,
 } from './game';
+
+// Player view (for bots/AI)
+export { type PlayerView, type SecuredDeclaration } from './player-view';

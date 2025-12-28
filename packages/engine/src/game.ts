@@ -26,6 +26,7 @@ import {
   calculateDeclarationPoints,
   addLastTrickBonus,
 } from './scoring';
+import { getPlayerView as getSecuredPlayerView } from './player-view';
 
 /**
  * Creates a new game state
@@ -333,26 +334,12 @@ export function playCard(
 
 /**
  * Gets the current game state for a specific player
- * (hides other players' hands)
+ * Hides information the player shouldn't know:
+ * - Other players' hands
+ * - Cards in other players' declarations (type and points are visible)
  */
-export function getPlayerView(state: GameState, player: Player): Partial<GameState> {
-  return {
-    phase: state.phase,
-    dealer: state.dealer,
-    currentPlayer: state.currentPlayer,
-    hands: {
-      [player]: state.hands[player],
-    } as Record<Player, Card[]>,
-    bids: state.bids,
-    gameMode: state.gameMode,
-    bidMultiplier: state.bidMultiplier,
-    taker: state.taker,
-    declarations: state.declarations,
-    currentTrick: state.currentTrick,
-    completedTricks: state.completedTricks,
-    teamScores: state.teamScores,
-    roundScores: state.roundScores,
-  };
+export function getPlayerView(state: GameState, player: Player) {
+  return getSecuredPlayerView(state, player);
 }
 
 /**
