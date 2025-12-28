@@ -1,17 +1,18 @@
 #!/usr/bin/env tsx
 
-import { RandomBot, runMatch, TournamentLogger } from './index';
+import { SmartBot, runMatch, TournamentLogger } from './index';
 import { Player } from '@belote/engine';
 
 console.log('🎴 Belote Tournament Demo\n');
-console.log('Running a tournament with 4 RandomBots...\n');
+console.log('Running a tournament with 4 SmartBots...\n');
+console.log('(SmartBots make declarations and announce Belote)\n');
 
 // Create 4 bots
-const bots: [RandomBot, RandomBot, RandomBot, RandomBot] = [
-  new RandomBot('South Bot'),
-  new RandomBot('West Bot'),
-  new RandomBot('North Bot'),
-  new RandomBot('East Bot'),
+const bots: [SmartBot, SmartBot, SmartBot, SmartBot] = [
+  new SmartBot('South Bot'),
+  new SmartBot('West Bot'),
+  new SmartBot('North Bot'),
+  new SmartBot('East Bot'),
 ];
 
 console.log('Bots:');

@@ -121,13 +121,71 @@ export class TournamentLogger implements GameHooks {
       this.playingStarted = true;
     }
 
+    // Log declarations on first trick
+    if (params.declarations && params.declarations.length > 0) {
+      this.logs.push(`  ${this.getPlayerName(params.player)} announces:`);
+      for (const decl of params.declarations) {
+        const cards = decl.cards.map(c => formatCard(c)).join(' ');
+        this.logs.push(`    ${decl.type}: [${cards}] (${decl.points}pts)`);
+      }
+    }
+
     // Log trick completion
     if (params.trickComplete && params.trick) {
       const cards = params.trick.cards.map(c => formatCard(c.card)).join(' ');
       this.logs.push(`  Trick ${params.trick.number}: [${cards}] → ${this.getPlayerName(params.trick.winner)} (${params.trick.points}pts)`);
     }
 
-    // Round result is logged separately in logRoundEnd
+    // Log round result with announcements
+    if (params.roundComplete && params.roundResult) {
+      const result = params.roundResult;
+
+      // Log declaration competition results
+      if (result.declarationCompetition) {
+        const comp = result.declarationCompetition;
+
+        // Show which team won sequences
+        if (comp.sequenceWinner !== null) {
+          const winnerName = comp.sequenceWinner === 0 ? 'NS' : 'EW';
+          const winnerDecls = comp.sequenceWinner === 0 ? comp.nsDeclarations : comp.ewDeclarations;
+          const sequences = winnerDecls.filter(d =>
+            d.type === 'TIERCE' || d.type === 'QUARTE' || d.type === 'QUINTE'
+          );
+          if (sequences.length > 0) {
+            this.logs.push(`  Sequences won by ${winnerName}:`);
+            for (const seq of sequences) {
+              const cards = seq.cards.map(c => formatCard(c)).join(' ');
+              this.logs.push(`    ${seq.type}: [${cards}] (${seq.points}pts)`);
+            }
+          }
+        }
+
+        // Show which team won carrés
+        if (comp.carreWinner !== null) {
+          const winnerName = comp.carreWinner === 0 ? 'NS' : 'EW';
+          const winnerDecls = comp.carreWinner === 0 ? comp.nsDeclarations : comp.ewDeclarations;
+          const carres = winnerDecls.filter(d => d.type === 'CARRE');
+          if (carres.length > 0) {
+            this.logs.push(`  Carrés won by ${winnerName}:`);
+            for (const carre of carres) {
+              const cards = carre.cards.map(c => formatCard(c)).join(' ');
+              this.logs.push(`    ${carre.type}: [${cards}] (${carre.points}pts)`);
+            }
+          }
+        }
+      }
+
+      // Log Belote announcements
+      if (result.beloteCount[0] > 0 || result.beloteCount[1] > 0) {
+        this.logs.push(`  Belote announcements:`);
+        if (result.beloteCount[0] > 0) {
+          this.logs.push(`    NS: ${result.beloteCount[0]} × 20pts = ${result.beloteCount[0] * 20}pts`);
+        }
+        if (result.beloteCount[1] > 0) {
+          this.logs.push(`    EW: ${result.beloteCount[1]} × 20pts = ${result.beloteCount[1] * 20}pts`);
+        }
+      }
+    }
   }
 
   /**
