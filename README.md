@@ -15,7 +15,8 @@ belote/
 ├── packages/
 │   ├── engine/          # Core game engine (@belote/engine)
 │   ├── loggers/         # Logging implementations (@belote/loggers)
-│   └── playground/      # Interactive CLI playground (@belote/playground)
+│   ├── playground/      # Interactive CLI playground (@belote/playground)
+│   └── tournament/      # Bot tournament system (@belote/tournament)
 ```
 
 ### Packages
@@ -38,6 +39,12 @@ belote/
   - ✅ Real-time validation feedback
   - 📊 Detailed scoring breakdown
   - 📝 Automatic game logging
+
+- **[@belote/tournament](./packages/tournament)** - Bot tournament system
+  - 🤖 Bot interface for AI player implementations
+  - 🎯 RandomBot for testing and baseline
+  - 🏆 Match runner for automated games
+  - 📊 Game and match statistics
 
 ## Prerequisites
 
@@ -65,6 +72,14 @@ npm run playground
 ```
 
 This will build the engine and start the interactive CLI where you can play a full game of Belote.
+
+### Run a Bot Tournament
+
+```bash
+npm run tournament
+```
+
+This will run a demo tournament with 4 RandomBots playing 5 games.
 
 ### Run Tests
 
@@ -130,10 +145,11 @@ Key features:
 - [x] Interactive CLI playground
 - [x] Comprehensive test coverage
 - [x] Full Belote rules (including edge cases)
-- [ ] Bot tournament platform
+- [x] Bot tournament platform
+- [ ] Advanced bot implementations (rule-based, ML)
 - [ ] HTTP API for language-agnostic bot implementations
 - [ ] Web-based UI
-- [ ] AI bot implementations
+- [ ] Tournament statistics and leaderboards
 
 ## License
 
