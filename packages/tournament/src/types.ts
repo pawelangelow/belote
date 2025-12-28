@@ -1,4 +1,4 @@
-import { Card, BidAction, Declaration, PlayerView } from '@belote/engine';
+import { Card, BidAction, Declaration, PlayerView, Player } from '@belote/engine';
 
 /**
  * Bot interface for implementing AI players
@@ -6,6 +6,45 @@ import { Card, BidAction, Declaration, PlayerView } from '@belote/engine';
 export interface Bot {
   /** Bot name for identification */
   name: string;
+
+  /**
+   * Called when a new game starts
+   * @param dealer - The dealer for this game
+   */
+  onGameStart(dealer: Player): void;
+
+  /**
+   * Called when a game ends
+   * @param winner - The winning team (0 or 1)
+   * @param scores - Final scores for each team
+   */
+  onGameEnd(winner: number, scores: Record<number, number>): void;
+
+  /**
+   * Called when a new round starts
+   * @param roundNumber - The round number (1-based)
+   * @param dealer - The dealer for this round
+   */
+  onRoundStart(roundNumber: number, dealer: Player): void;
+
+  /**
+   * Called when a round ends
+   * @param roundScores - Points scored in this round by each team
+   * @param totalScores - Total scores after this round
+   */
+  onRoundEnd(roundScores: Record<number, number>, totalScores: Record<number, number>): void;
+
+  /**
+   * Called when the bidding phase starts
+   */
+  onBidStart(): void;
+
+  /**
+   * Called when the bidding phase ends
+   * @param gameMode - The final game mode (null if all passed)
+   * @param taker - The player who took the contract (null if all passed)
+   */
+  onBidEnd(gameMode: string | null, taker: Player | null): void;
 
   /**
    * Make a bidding decision
@@ -22,18 +61,18 @@ export interface Bot {
   playCard(view: PlayerView): Card;
 
   /**
-   * Optional: Make declarations at the start of the playing phase
+   * Make declarations at the start of the playing phase
    * @param view - Current game state from the bot's perspective
    * @returns Array of declarations to make (empty if none)
    */
-  makeDeclarations?(view: PlayerView): Declaration[];
+  makeDeclarations(view: PlayerView): Declaration[];
 
   /**
-   * Optional: Decide whether to announce Belote/Rebelote
+   * Decide whether to announce Belote/Rebelote
    * @param view - Current game state from the bot's perspective
    * @returns true to announce, false otherwise
    */
-  announceBelote?(view: PlayerView): boolean;
+  announceBelote(view: PlayerView): boolean;
 }
 
 /**

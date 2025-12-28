@@ -59,6 +59,9 @@ export function runGame(
   while (true) {
     rounds++;
 
+    // Notify all bots that round is starting
+    Object.values(botMap).forEach(bot => bot.onRoundStart(rounds, dealer));
+
     // Create round logger if tournament logger is provided
     if (tournamentLogger) {
       roundLogger = tournamentLogger.logRoundStart(rounds, dealer);
@@ -84,6 +87,9 @@ export function runGame(
     // Update match state
     matchScores = { ...state.teamScores };
     hangingPoints = state.hangingPoints;
+
+    // Notify all bots that round has ended
+    Object.values(botMap).forEach(bot => bot.onRoundEnd(state.roundScores, state.teamScores));
 
     // Log round end
     if (tournamentLogger && roundLogger) {
@@ -125,6 +131,9 @@ export function runGame(
  * Play a single round (bidding + playing)
  */
 function playRound(state: GameState, botMap: BotMap): GameState {
+  // Notify all bots that bidding is starting
+  Object.values(botMap).forEach(bot => bot.onBidStart());
+
   // Bidding phase
   while (state.phase === GamePhase.BIDDING) {
     const currentBot = botMap[state.currentPlayer];
@@ -132,6 +141,9 @@ function playRound(state: GameState, botMap: BotMap): GameState {
     const bid = currentBot.makeBid(view);
     state = makeBid(state, state.currentPlayer, bid);
   }
+
+  // Notify all bots that bidding has ended
+  Object.values(botMap).forEach(bot => bot.onBidEnd(state.gameMode, state.taker));
 
   // If no contract, return (round ends)
   if (state.phase === GamePhase.FINISHED) {
@@ -145,14 +157,14 @@ function playRound(state: GameState, botMap: BotMap): GameState {
 
     // Get declarations if this is the first card of the round
     const declarations =
-      state.currentTrick.length === 0 && currentBot.makeDeclarations
+      state.currentTrick.length === 0
         ? currentBot.makeDeclarations(view)
         : [];
 
     const card = currentBot.playCard(view);
 
     // Check if bot wants to announce Belote
-    const announceBelote = currentBot.announceBelote?.(view) ?? false;
+    const announceBelote = currentBot.announceBelote(view);
 
     state = playCard(state, state.currentPlayer, card, declarations, announceBelote);
   }
@@ -192,6 +204,9 @@ export function runMatch(
   for (let i = 0; i < matchCount; i++) {
     const matchNumber = i + 1;
 
+    // Notify all bots that game is starting
+    bots.forEach(bot => bot.onGameStart(dealer));
+
     // Log match start
     if (logger) {
       logger.logMatchStart(matchNumber, dealer);
@@ -199,6 +214,9 @@ export function runMatch(
 
     const gameResult = runGame(bots, dealer, targetScore, logger);
     games.push(gameResult);
+
+    // Notify all bots that game has ended
+    bots.forEach(bot => bot.onGameEnd(gameResult.winner, gameResult.scores));
 
     // Log match end
     if (logger) {

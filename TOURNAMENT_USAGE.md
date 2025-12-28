@@ -10,7 +10,7 @@ The easiest way to see the tournament system in action:
 npm run tournament
 ```
 
-This runs a demo match with 4 RandomBots playing 5 games.
+This runs a demo match with 4 RandomBots playing games.
 
 ## Using the Tournament System in Your Code
 
@@ -62,11 +62,42 @@ Implement the `Bot` interface:
 
 ```typescript
 import { Bot, PlayerView, BidAction, Card, Declaration } from '@belote/tournament';
-import { BidActionType, GameMode, getValidPlays } from '@belote/engine';
+import { BidActionType, GameMode, getValidPlays, Player } from '@belote/engine';
 
 class MyBot implements Bot {
   constructor(public name: string) {}
 
+  // Lifecycle hooks - called at key points during the game
+  onGameStart(_dealer: Player): void {
+    // Called when a new game starts
+    // Use this to reset any game-level state
+  }
+
+  onGameEnd(_winner: number, _scores: Record<number, number>): void {
+    // Called when a game ends
+    // Use this to learn from the game outcome
+  }
+
+  onRoundStart(_roundNumber: number, _dealer: Player): void {
+    // Called at the start of each round
+    // Use this to reset round-level state
+  }
+
+  onRoundEnd(_roundScores: Record<number, number>, _totalScores: Record<number, number>): void {
+    // Called at the end of each round
+    // Use this to track scoring patterns
+  }
+
+  onBidStart(): void {
+    // Called when bidding phase starts
+  }
+
+  onBidEnd(_gameMode: string | null, _taker: Player | null): void {
+    // Called when bidding phase ends
+    // Use this to know the final contract
+  }
+
+  // Decision methods - must return valid actions
   makeBid(view: PlayerView): BidAction {
     // Your bidding logic here
     // For now, just pass
@@ -81,18 +112,18 @@ class MyBot implements Bot {
       view.gameMode!,
       view.player
     );
-    
+
     // For now, just play the first valid card
     return validPlays[0];
   }
 
-  makeDeclarations?(view: PlayerView): Declaration[] {
-    // Optional: return declarations
+  makeDeclarations(view: PlayerView): Declaration[] {
+    // Return declarations to make (empty if none)
     return [];
   }
 
-  announceBelote?(view: PlayerView): boolean {
-    // Optional: announce Belote
+  announceBelote(view: PlayerView): boolean {
+    // Return true to announce Belote
     return false;
   }
 }

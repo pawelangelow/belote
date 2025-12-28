@@ -9,6 +9,7 @@ import {
   getAvailableGameModes,
   getValidBidActionTypes,
   BiddingState,
+  Player,
 } from '@belote/engine';
 import { Bot } from './types';
 
@@ -17,6 +18,31 @@ import { Bot } from './types';
  */
 export class RandomBot implements Bot {
   constructor(public name: string) {}
+
+  // Lifecycle hooks (no-op for RandomBot)
+  onGameStart(_dealer: Player): void {
+    // No-op
+  }
+
+  onGameEnd(_winner: number, _scores: Record<number, number>): void {
+    // No-op
+  }
+
+  onRoundStart(_roundNumber: number, _dealer: Player): void {
+    // No-op
+  }
+
+  onRoundEnd(_roundScores: Record<number, number>, _totalScores: Record<number, number>): void {
+    // No-op
+  }
+
+  onBidStart(): void {
+    // No-op
+  }
+
+  onBidEnd(_gameMode: string | null, _taker: Player | null): void {
+    // No-op
+  }
 
   /**
    * Make a random bid decision
@@ -95,14 +121,14 @@ export class RandomBot implements Bot {
   /**
    * Don't make any declarations (for simplicity)
    */
-  makeDeclarations?(view: PlayerView): Declaration[] {
+  makeDeclarations(view: PlayerView): Declaration[] {
     return [];
   }
 
   /**
    * Don't announce Belote (for simplicity - would need to check if valid)
    */
-  announceBelote?(view: PlayerView): boolean {
+  announceBelote(view: PlayerView): boolean {
     return false;
   }
 }

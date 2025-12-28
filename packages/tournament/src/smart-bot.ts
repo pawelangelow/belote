@@ -12,6 +12,7 @@ import {
   findAllDeclarations,
   canMakeDeclarations,
   canAnnounceBelote,
+  Player,
 } from '@belote/engine';
 import { Bot } from './types';
 
@@ -23,6 +24,31 @@ import { Bot } from './types';
  */
 export class SmartBot implements Bot {
   constructor(public name: string) {}
+
+  // Lifecycle hooks (no-op for SmartBot)
+  onGameStart(_dealer: Player): void {
+    // No-op
+  }
+
+  onGameEnd(_winner: number, _scores: Record<number, number>): void {
+    // No-op
+  }
+
+  onRoundStart(_roundNumber: number, _dealer: Player): void {
+    // No-op
+  }
+
+  onRoundEnd(_roundScores: Record<number, number>, _totalScores: Record<number, number>): void {
+    // No-op
+  }
+
+  onBidStart(): void {
+    // No-op
+  }
+
+  onBidEnd(_gameMode: string | null, _taker: Player | null): void {
+    // No-op
+  }
 
   /**
    * Make a random bid decision
