@@ -1,0 +1,32 @@
+{
+  "name": "@belote/tournament",
+  "version": "0.1.0",
+  "description": "Tournament system for running Belote games with bots",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint src --ext .ts",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "belote",
+    "tournament",
+    "bot",
+    "ai"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@belote/engine": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "jest": "^30.2.0",
+    "ts-jest": "^29.2.5"
+  }
+}
+
