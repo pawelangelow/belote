@@ -8,8 +8,10 @@ import {
   GamePhase,
   GameState,
   getNextPlayer,
+  GameHooks,
 } from '@belote/engine';
 import { Bot, GameResult, MatchResult } from './types';
+import { TournamentLogger } from './tournament-logger';
 
 /**
  * Maps player positions to bots
@@ -26,12 +28,14 @@ type BotMap = Record<Player, Bot>;
  * @param bots - Array of 4 bots (SOUTH, WEST, NORTH, EAST)
  * @param dealer - Starting dealer
  * @param targetScore - Score needed to win the match (default: 151)
+ * @param tournamentLogger - Optional tournament logger for match/round logging
  * @returns Match result
  */
 export function runGame(
   bots: [Bot, Bot, Bot, Bot],
   dealer: Player = Player.SOUTH,
-  targetScore: number = 151
+  targetScore: number = 151,
+  tournamentLogger?: TournamentLogger
 ): GameResult {
   if (bots.length !== 4) {
     throw new Error('Exactly 4 bots are required');
@@ -45,22 +49,51 @@ export function runGame(
     [Player.EAST]: bots[3],
   };
 
-  let state = createGame(dealer);
   let rounds = 0;
+  let state: GameState;
+  let roundLogger: GameHooks | undefined;
+  let matchScores = { 0: 0, 1: 0 };
+  let hangingPoints = 0;
 
   // Play rounds until match is won
   while (true) {
+    rounds++;
+
+    // Create round logger if tournament logger is provided
+    if (tournamentLogger) {
+      roundLogger = tournamentLogger.logRoundStart(rounds, dealer);
+    }
+
+    // Create game state with round logger
+    state = createGame(dealer, roundLogger ? { hooks: roundLogger } : undefined);
+
+    // Restore match state from previous rounds
+    state.teamScores = { ...matchScores };
+    state.hangingPoints = hangingPoints;
+
     // Play one round (bidding + playing)
     state = playRound(state, botMap);
 
-    // If no contract was made (all passed), rotate dealer and start new round
+    // If no contract was made (all passed), rotate dealer and try again
     if (state.phase === GamePhase.FINISHED && state.gameMode === null) {
       dealer = getNextPlayer(dealer);
-      state = createGame(dealer);
+      rounds--; // Don't count this as a round
       continue;
     }
 
-    rounds++;
+    // Update match state
+    matchScores = { ...state.teamScores };
+    hangingPoints = state.hangingPoints;
+
+    // Log round end
+    if (tournamentLogger && roundLogger) {
+      tournamentLogger.logRoundEnd(
+        state.roundScores,
+        state.teamScores,
+        state.lastRoundWasCapot,
+        state.lastRoundWasHanging
+      );
+    }
 
     // Check if match can end (team reached target AND last round wasn't capot/hanging)
     const matchWinner = checkMatchWinner({
@@ -80,11 +113,6 @@ export function runGame(
 
     // Prepare for next round - rotate dealer
     dealer = getNextPlayer(dealer);
-    const currentScores = state.teamScores;
-    const currentHangingPoints = state.hangingPoints;
-    state = createGame(dealer);
-    state.teamScores = currentScores;
-    state.hangingPoints = currentHangingPoints;
 
     // Safety check to prevent infinite loops
     if (rounds > 100) {
@@ -141,12 +169,14 @@ function playRound(state: GameState, botMap: BotMap): GameState {
  * @param bots - Array of 4 bots
  * @param matchCount - Number of matches to play (default: 1)
  * @param targetScore - Score needed to win each match (default: 151)
+ * @param logger - Optional tournament logger
  * @returns Tournament result
  */
 export function runMatch(
   bots: [Bot, Bot, Bot, Bot],
   matchCount: number = 1,
-  targetScore: number = 151
+  targetScore: number = 151,
+  logger?: TournamentLogger
 ): MatchResult {
   const games: GameResult[] = [];
   const gamesWon: Record<number, number> = { 0: 0, 1: 0 };
@@ -154,9 +184,26 @@ export function runMatch(
 
   let dealer = Player.SOUTH;
 
+  // Log tournament start
+  if (logger) {
+    logger.logTournamentStart(matchCount, targetScore);
+  }
+
   for (let i = 0; i < matchCount; i++) {
-    const gameResult = runGame(bots, dealer, targetScore);
+    const matchNumber = i + 1;
+
+    // Log match start
+    if (logger) {
+      logger.logMatchStart(matchNumber, dealer);
+    }
+
+    const gameResult = runGame(bots, dealer, targetScore, logger);
     games.push(gameResult);
+
+    // Log match end
+    if (logger) {
+      logger.logMatchEnd(gameResult.winner, gameResult.scores, gameResult.rounds);
+    }
 
     // Update stats
     gamesWon[gameResult.winner]++;
@@ -169,6 +216,12 @@ export function runMatch(
 
   // Determine tournament winner (team with most matches won)
   const winner = gamesWon[0] > gamesWon[1] ? 0 : 1;
+
+  // Log tournament end
+  if (logger) {
+    logger.logTournamentEnd(winner, gamesWon, totalPoints);
+    logger.save();
+  }
 
   return {
     winner,

@@ -22,7 +22,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@belote/engine": "0.1.0"
+    "@belote/engine": "0.1.0",
+    "@belote/loggers": "^0.1.0"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
@@ -30,4 +31,3 @@
     "ts-jest": "^29.2.5"
   }
 }
-

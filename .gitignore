@@ -35,6 +35,7 @@ coverage/
 
 # Game logs
 game-logs/
+tournament-logs/
 
 # Docker
 docker-compose.override.yml

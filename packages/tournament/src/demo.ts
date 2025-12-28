@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 
-import { RandomBot, runMatch } from './index';
+import { RandomBot, runMatch, TournamentLogger } from './index';
 import { Player } from '@belote/engine';
 
 console.log('🎴 Belote Tournament Demo\n');
@@ -27,8 +27,11 @@ const targetScore = 151; // Standard match target
 
 console.log(`Running ${matchCount} matches (first to ${targetScore} points wins each match)...\n`);
 
+// Create tournament logger
+const logger = new TournamentLogger();
+
 const startTime = Date.now();
-const result = runMatch(bots, matchCount, targetScore);
+const result = runMatch(bots, matchCount, targetScore, logger);
 const duration = Date.now() - startTime;
 
 console.log('═══════════════════════════════════════════════════════');
