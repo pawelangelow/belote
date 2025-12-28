@@ -1,18 +1,17 @@
 #!/usr/bin/env tsx
 
-import { SmartBot, runMatch, TournamentLogger } from './index';
-import { Player } from '@belote/engine';
+import { SmartBot, RandomBot, runMatch, TournamentLogger } from './index';
 
 console.log('🎴 Belote Tournament Demo\n');
 console.log('Running a tournament with 4 SmartBots...\n');
 console.log('(SmartBots make declarations and announce Belote)\n');
 
 // Create 4 bots
-const bots: [SmartBot, SmartBot, SmartBot, SmartBot] = [
+const bots: [SmartBot, RandomBot, SmartBot, RandomBot] = [
   new SmartBot('South Bot'),
-  new SmartBot('West Bot'),
+  new RandomBot('West Bot'),
   new SmartBot('North Bot'),
-  new SmartBot('East Bot'),
+  new RandomBot('East Bot'),
 ];
 
 console.log('Bots:');
@@ -22,8 +21,7 @@ console.log(`  ${bots[2].name} (Team North-South)`);
 console.log(`  ${bots[3].name} (Team East-West)`);
 console.log();
 
-// Run a tournament of 5 matches
-const matchCount = 5;
+const matchCount = 500;
 const targetScore = 151; // Standard match target
 
 console.log(`Running ${matchCount} matches (first to ${targetScore} points wins each match)...\n`);
@@ -63,4 +61,3 @@ result.games.forEach((game, index) => {
 console.log();
 console.log(`Completed in ${duration}ms`);
 console.log('═══════════════════════════════════════════════════════');
-

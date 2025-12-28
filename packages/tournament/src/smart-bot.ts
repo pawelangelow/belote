@@ -103,7 +103,10 @@ export class SmartBot implements Bot {
   }
 
   /**
-   * Make all valid declarations
+   * Make all valid declarations, resolving conflicts
+   *
+   * Strategy: If a card appears in multiple declarations, choose the one with higher points
+   * - Carré of Jacks (200pts) > Carré of 9s (150pts) > Carré of A/10/K/Q (100pts) > Quinte (100pts) > Quarte (50pts) > Tierce (20pts)
    */
   makeDeclarations(view: PlayerView): Declaration[] {
     // Check if we can make declarations
@@ -118,8 +121,46 @@ export class SmartBot implements Bot {
 
     // Find all possible declarations in hand
     const allDeclarations = findAllDeclarations(view.hand);
-    
-    return allDeclarations;
+
+    // Remove overlapping declarations by choosing higher-value ones
+    return this.resolveDeclarationConflicts(allDeclarations);
+  }
+
+  /**
+   * Resolve conflicts when cards appear in multiple declarations
+   * Choose declarations with higher points, avoiding card reuse
+   */
+  private resolveDeclarationConflicts(declarations: Declaration[]): Declaration[] {
+    if (declarations.length === 0) {
+      return [];
+    }
+
+    // Sort by points (descending) - higher value declarations first
+    const sorted = [...declarations].sort((a, b) => b.points - a.points);
+
+    const selected: Declaration[] = [];
+    const usedCards = new Set<string>();
+
+    for (const decl of sorted) {
+      // Check if any card in this declaration is already used
+      const hasConflict = decl.cards.some(card => {
+        const key = `${card.suit}-${card.rank}`;
+        return usedCards.has(key);
+      });
+
+      if (!hasConflict) {
+        // No conflict - add this declaration
+        selected.push(decl);
+
+        // Mark all cards as used
+        for (const card of decl.cards) {
+          const key = `${card.suit}-${card.rank}`;
+          usedCards.add(key);
+        }
+      }
+    }
+
+    return selected;
   }
 
   /**
